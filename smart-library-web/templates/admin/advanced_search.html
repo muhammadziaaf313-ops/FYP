@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Advanced Search - Smart Library{% endblock %}
+
+{% block content %}
+<style>
+.search-result-card {
+    background: #fff; border-radius: 14px; border: 1.5px solid #e2e8f0;
+    padding: 16px 20px; margin-bottom: 12px;
+    transition: box-shadow 0.2s, border-color 0.2s;
+}
+.search-result-card:hover { box-shadow: 0 6px 20px rgba(59,130,246,0.12); border-color: #93c5fd; }
+body.dark-mode .search-result-card { background:#1e1e1e !important; border-color:#333 !important; }
+body.dark-mode .search-result-card:hover { border-color:#2563eb !important; }
+.rt-badge {
+    display:inline-block; padding:2px 10px; border-radius:20px;
+    font-size:0.7rem; font-weight:700; text-transform:uppercase;
+}
+.rt-book    { background:#dbeafe; color:#1d4ed8; }
+.rt-student { background:#dcfce7; color:#15803d; }
+body.dark-mode .rt-badge { filter: brightness(0.85); }
+</style>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-search-plus"></i> Advanced Search</h2>
+            <p class="text-muted">Search across books and students with multiple filters</p>
+        </div>
+    </div>
+
+    <!-- Search Form -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5><i class="fas fa-filter"></i> Search Filters</h5>
+        </div>
+        <div class="card-body">
+            <form method="get">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Search Type</label>
+                        <select class="form-select" name="search_type" id="searchType" onchange="toggleFields()">
+                            <option value="books"    {% if search_type=='books'    %}selected{% endif %}>Books</option>
+                            <option value="students" {% if search_type=='students' %}selected{% endif %}>Students</option>
+                            <option value="all"      {% if search_type=='all'      %}selected{% endif %}>All</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-bold">Keyword</label>
+                        <input type="text" class="form-control" name="q" value="{{ q }}"
+                               placeholder="Book title, author, ISBN, student name, ID…">
+                    </div>
+                    <div class="col-md-4" id="deptField">
+                        <label class="form-label fw-bold">Department</label>
+                        <select class="form-select" name="department">
+                            <option value="">All Departments</option>
+                            {% for d in departments %}
+                            <option value="{{ d }}" {% if department==d %}selected{% endif %}>
+                                {{ d.replace('_',' ').title() }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-3 mt-1" id="bookExtraFilters">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold">Availability</label>
+                        <select class="form-select" name="availability">
+                            <option value="">Any</option>
+                            <option value="available" {% if availability=='available' %}selected{% endif %}>Available</option>
+                            <option value="issued"    {% if availability=='issued'    %}selected{% endif %}>Issued</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-3 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                    <a href="{{ url_for('admin_advanced_search') }}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Clear
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results -->
+    {% if searched %}
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Results</h5>
+            <span class="badge bg-primary">{{ total_results }} found</span>
+        </div>
+        <div class="card-body">
+            {% if total_results == 0 %}
+            <div class="text-center py-5 text-muted">
+                <i class="fas fa-search fa-3x mb-3 opacity-25"></i>
+                <p>No results found for "<strong>{{ q }}</strong>"</p>
+            </div>
+            {% else %}
+                {% for r in results %}
+                <div class="search-result-card">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                        <div>
+                            <span class="rt-badge rt-{{ r.type }}">{{ r.type }}</span>
+                            <strong class="ms-2" style="font-size:1rem;">{{ r.title }}</strong>
+                        </div>
+                        {% if r.type == 'book' %}
+                        <span class="badge {% if r.available %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                            {% if r.available %}Available{% else %}Issued{% endif %}
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="mt-2 d-flex flex-wrap gap-3" style="font-size:0.85rem; color:#64748b;">
+                        {% for k, v in r.meta.items() %}
+                        <span><strong>{{ k }}:</strong> {{ v }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleFields() {
+    const t = document.getElementById('searchType').value;
+    const hide = (t === 'students');
+    document.getElementById('deptField').style.display         = hide ? 'none' : '';
+    document.getElementById('bookExtraFilters').style.display  = hide ? 'none' : '';
+}
+document.addEventListener('DOMContentLoaded', toggleFields);
+</script>
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Feedback Management - Smart Library{% endblock %}
+
+{% block content %}
+<style>
+.fb-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.7rem; font-weight:700; text-transform:uppercase; }
+.fb-pending  { background:#fef9c3; color:#854d0e; }
+.fb-reviewed { background:#dcfce7; color:#15803d; }
+.fb-received { background:#dbeafe; color:#1d4ed8; }
+.fb-closed   { background:#f3f4f6; color:#374151; }
+.fb-suggestion { background:#dbeafe; color:#1d4ed8; }
+.fb-complaint  { background:#fee2e2; color:#b91c1c; }
+.fb-general    { background:#ede9fe; color:#6d28d9; }
+body.dark-mode .fb-badge { filter: brightness(0.85); }
+</style>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-comments"></i> Feedback Management</h2>
+            <p class="text-muted">Review student suggestions, complaints, and feedback</p>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card stats-card warning">
+                <div class="card-body text-center">
+                    <h3>{{ pending_count }}</h3>
+                    <p><i class="fas fa-clock"></i> Pending</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card stats-card success">
+                <div class="card-body text-center">
+                    <h3>{{ reviewed_count }}</h3>
+                    <p><i class="fas fa-check"></i> Reviewed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card stats-card info">
+                <div class="card-body text-center">
+                    <h3>{{ total_count }}</h3>
+                    <p><i class="fas fa-list"></i> Total</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-inbox"></i> All Feedback</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Student ID</th>
+                            <th>Category</th>
+                            <th>Subject</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fb in feedbacks %}
+                        <tr>
+                            <td>{{ fb[0] }}</td>
+                            <td><strong>{{ fb[1] }}</strong></td>
+                            <td><span class="fb-badge fb-{{ fb[2] }}">{{ fb[2] }}</span></td>
+                            <td style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ fb[3] }}</td>
+                            <td style="font-size:0.82rem; white-space:nowrap;">{{ fb[6] }}</td>
+                            <td><span class="fb-badge fb-{{ fb[4] }}">{{ fb[4] }}</span></td>
+                            <td>
+<button class="btn btn-sm btn-primary"
+    onclick='viewFeedback({{ fb[0]|tojson }},{{ fb[1]|tojson }},{{ fb[2]|tojson }},
+        {{ fb[3]|tojson }},{{ fb[5]|tojson }},{{ fb[4]|tojson }},{{ fb[6]|tojson }},
+        {{ (fb[7] or '')|tojson }})'>
+    <i class="fas fa-eye"></i> View
+</button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="fas fa-comments fa-2x mb-2 d-block opacity-25"></i>
+                                No feedback submitted yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View / Reply Modal -->
+<div class="modal fade" id="feedbackModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-comment-dots"></i> Feedback Detail</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Student ID</small>
+                        <strong id="fbStudentId"></strong>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Category</small>
+                        <span id="fbCategory"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <small class="text-muted d-block">Date</small>
+                        <span id="fbDate" style="font-size:0.85rem;"></span>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <small class="text-muted d-block">Subject</small>
+                    <strong id="fbSubject"></strong>
+                </div>
+                <div class="mb-3">
+                    <small class="text-muted d-block">Message</small>
+                    <div id="fbMessage" class="p-3 rounded"
+                         style="background:#f8fafc; border:1px solid #e2e8f0; white-space:pre-wrap;"></div>
+                </div>
+                <div id="existingReplyWrap" class="mb-3" style="display:none;">
+                    <small class="text-muted d-block">Previous Admin Reply</small>
+                    <div id="fbExistingReply" class="p-3 rounded"
+                         style="background:#f0fdf4; border:1px solid #bbf7d0; white-space:pre-wrap;"></div>
+                </div>
+                <form id="replyForm">
+                    <input type="hidden" id="fbId" name="feedback_id">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Reply / Notes</label>
+                        <textarea class="form-control" id="fbReply" name="reply" rows="3"
+                                  placeholder="Write a reply to the student…"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Update Status</label>
+                        <select class="form-select" id="fbStatus" name="status">
+                            <option value="pending">Pending</option>
+                            <option value="received">Received</option>
+                            <option value="reviewed">Reviewed</option>
+                            <option value="closed">Closed</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-success" onclick="submitReply()">
+                    <i class="fas fa-paper-plane"></i> Save Reply
+                </button>
+                <button type="button" class="btn btn-primary" onclick="markAsReceived()">
+                    <i class="fas fa-check"></i> Mark as Received
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function viewFeedback(id, studentId, category, subject, message, status, date, existingReply) {
+    document.getElementById('fbId').value        = id;
+    document.getElementById('fbStudentId').textContent = studentId;
+    document.getElementById('fbCategory').textContent  = category;
+    document.getElementById('fbSubject').textContent   = subject;
+    document.getElementById('fbMessage').textContent   = message;
+    document.getElementById('fbDate').textContent      = date;
+    document.getElementById('fbStatus').value          = status;
+    document.getElementById('fbReply').value           = '';
+
+    const wrap = document.getElementById('existingReplyWrap');
+    if (existingReply && existingReply.trim()) {
+        document.getElementById('fbExistingReply').textContent = existingReply;
+        wrap.style.display = 'block';
+    } else {
+        wrap.style.display = 'none';
+    }
+    new bootstrap.Modal(document.getElementById('feedbackModal')).show();
+}
+
+async function submitReply() {
+    const fd  = new FormData(document.getElementById('replyForm'));
+    const res = await fetch('/api/feedback/reply', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.success) {
+        bootstrap.Modal.getInstance(document.getElementById('feedbackModal')).hide();
+        location.reload();
+    } else {
+        alert(data.message || 'Failed to save reply.');
+    }
+}
+
+async function markAsReceived() {
+    document.getElementById('fbStatus').value = 'received';
+    await submitReply();
+}
+</script>
+{% endblock %}

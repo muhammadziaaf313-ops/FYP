@@ -1,0 +1,916 @@
+{% extends "base.html" %}
+
+{% block title %}Books Management - Smart Library{% endblock %}
+
+{% block content %}
+<style>
+/* ── Books page responsive fixes (additive only) ── */
+.books-page { overflow-x: hidden; }
+
+/* page title */
+.books-page h2 { font-size: clamp(1.3rem, 3vw, 2rem) !important; }
+.books-page p  { font-size: clamp(0.9rem, 1.2vw, 1rem) !important; }
+
+/* search/filter row: 2 cols on tablet, 1 col on mobile */
+@media (max-width: 991px) {
+    .books-page .row.g-3 > .col-md-3,
+    .books-page .row.g-3 > .col-md-4 {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+    .books-page .row.g-3 > .col-md-2,
+    .books-page .row.g-3 > .col-md-1 {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+}
+@media (max-width: 576px) {
+    .books-page .row.g-3 > [class*="col-md"] {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+}
+
+/* add-book form: 2 cols on tablet, 1 col on mobile */
+@media (max-width: 767px) {
+    .books-page #bookForm > .col-md-2,
+    .books-page #bookForm > .col-md-3 {
+        flex: 0 0 50% !important;
+        max-width: 50% !important;
+    }
+}
+@media (max-width: 480px) {
+    .books-page #bookForm > [class*="col-md"] {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+}
+
+/* table text */
+.books-page .table th { font-size: clamp(0.8rem, 1.1vw, 0.97rem) !important; white-space: nowrap; }
+.books-page .table td { font-size: clamp(0.8rem, 1.1vw, 0.95rem) !important; }
+
+/* action btn-group stays compact */
+.books-page .btn-group .btn {
+    padding: 5px 10px !important;
+    font-size: 0.82rem !important;
+}
+
+/* form labels & inputs */
+.books-page .form-label   { font-size: clamp(0.88rem, 1.1vw, 1rem) !important; }
+.books-page .form-control,
+.books-page .form-select  { font-size: clamp(0.88rem, 1.1vw, 1rem) !important; }
+
+/* ── Add Book form: force readable dark text regardless of theme ── */
+#bookForm .form-label {
+    color: #1e293b !important;
+    font-weight: 600 !important;
+}
+#bookForm .form-control,
+#bookForm .form-select {
+    color: #1e293b !important;
+    background-color: #ffffff !important;
+    border: 1.5px solid #d1d5db !important;
+}
+#bookForm .form-control::placeholder {
+    color: #9ca3af !important;
+    opacity: 1;
+}
+#bookForm small.text-muted {
+    color: #6b7280 !important;
+}
+/* Optional section divider */
+#bookForm .opt-divider {
+    color: #4338ca !important;
+    font-weight: 700 !important;
+    font-size: 0.82rem !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 2px solid #e0e7ff !important;
+    padding-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+#bookForm .opt-divider i {
+    color: #6366f1 !important;
+}
+
+/* ── Pagination (shared style) ─────────────────────────────────────── */
+.pg-wrap {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+    padding: 14px 4px 4px;
+    font-family: 'Poppins', sans-serif;
+}
+.pg-info { font-size: 0.82rem; color: #6b7280; font-weight: 500; }
+.pg-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.pg-btn {
+    min-width: 34px; height: 34px; padding: 0 8px;
+    border: 1.5px solid rgba(99,102,241,0.22); border-radius: 8px;
+    background: #fff; color: #4338ca;
+    font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    font-family: 'Poppins', sans-serif;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.pg-btn:hover:not(:disabled) { background: #eef2ff; box-shadow: 0 2px 8px rgba(99,102,241,0.15); }
+.pg-btn--active {
+    background: linear-gradient(135deg,#6366f1,#4f46e5) !important;
+    color: #fff !important; border-color: #6366f1 !important;
+    box-shadow: 0 3px 10px rgba(99,102,241,0.35);
+}
+.pg-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+@media (max-width: 480px) {
+    .pg-wrap { justify-content: center; }
+    .pg-btn  { min-width: 30px; height: 30px; font-size: 0.75rem; }
+}
+
+/* ── View Book Panel (Replaces Modal) ── */
+#viewBookPanel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(252, 253, 255, 0.92));
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 20px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+    width: 90%;
+    max-width: 540px;
+    z-index: 105000;
+    display: none;
+    border: 1px solid rgba(226, 232, 240, 0.6);
+    animation: alertFadeScale 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+    padding: 28px;
+    color: #1e293b;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+#viewBookPanel .panel-header {
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 24px;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+    padding-bottom: 16px;
+}
+
+#viewBookPanel .panel-body {
+    margin-bottom: 28px;
+}
+
+#viewBookPanel .panel-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    border-top: 1px solid rgba(226, 232, 240, 0.8);
+    padding-top: 24px;
+}
+
+#viewBookPanel .btn-panel-cancel {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    font-weight: 600;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+#viewBookPanel .btn-panel-cancel:hover { background: #f1f5f9; color: #0f172a; border-color: #94a3b8; }
+
+#viewBookPanel .btn-panel-edit {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    border: none;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+
+#viewBookPanel .btn-panel-edit:hover { 
+    transform: translateY(-1.5px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+}
+
+.info-section { background: #f8fafc; border-radius: 14px; padding: 16px; border: 1px solid rgba(226, 232, 240, 0.8); transition: all 0.2s ease; }
+.info-section:hover { background: #ffffff; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border-color: #cbd5e1; }
+.info-section-title { font-size: 12px; text-transform: uppercase; color: #334155; font-weight: 800; margin-bottom: 8px; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; }
+.info-section-main { font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.3; margin-bottom: 4px; }
+.info-section-sub { font-size: 14px; color: #334155; font-weight: 500; }
+.data-row { display: flex; justify-content: space-between; margin-bottom: 8px; align-items: center; }
+.data-label { color: #475569; font-size: 14px; font-weight: 500; }
+.data-value { font-weight: 700; font-size: 14px; color: #0f172a; }
+
+@keyframes alertFadeScale {
+    0% { opacity: 0; transform: translateY(-15px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+</style>
+<div class="container-fluid books-page">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-book"></i> Books Management</h2>
+            <p class="text-muted">Add, update, delete, and manage library books</p>
+        </div>
+    </div>
+
+    <!-- Department Selection and Search -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card search-card">
+                <div class="card-header">
+                    <h5><i class="fas fa-search"></i> Department & Search</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Select Department</label>
+                            <select class="form-control" id="departmentSelect" onchange="changeDepartment()">
+                                <option value="computer_science" {{ 'selected' if selected_department == 'computer_science' else '' }}>Computer Science</option>
+                                <option value="botany" {{ 'selected' if selected_department == 'botany' else '' }}>Botany</option>
+                                <option value="chemistry" {{ 'selected' if selected_department == 'chemistry' else '' }}>Chemistry</option>
+                                <option value="hpe" {{ 'selected' if selected_department == 'hpe' else '' }}>HPE</option>
+                                <option value="urdu" {{ 'selected' if selected_department == 'urdu' else '' }}>Urdu</option>
+                                <option value="zoology" {{ 'selected' if selected_department == 'zoology' else '' }}>Zoology</option>
+                                <option value="political_science" {{ 'selected' if selected_department == 'political_science' else '' }}>Political Science</option>
+                                <option value="physics" {{ 'selected' if selected_department == 'physics' else '' }}>Physics</option>
+                                <option value="economics" {{ 'selected' if selected_department == 'economics' else '' }}>Economics</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Status</label>
+                            <select class="form-control" id="statusFilter" onchange="applyBooksFilter()">
+                                <option value="all">All Status</option>
+                                <option value="available">Available</option>
+                                <option value="issued">Issued</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Search Books</label>
+                            <input type="text" class="form-control search-input" id="searchInput" placeholder="Search by Book ID, Title, or Author...">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button class="btn btn-primary w-100 search-btn" onclick="searchBooks()">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button class="btn btn-secondary w-100" onclick="showAllBooks()">
+                                <i class="fas fa-list"></i> Show All
+                            </button>
+                        </div>
+                        <div class="col-md-1">
+                            <label class="form-label">&nbsp;</label>
+                            <button class="btn btn-info w-100" onclick="printTable('booksTable')">
+                                <i class="fas fa-print"></i> Print
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Book Management Form -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-plus"></i> <span id="formTitle">Add New Book</span></h5>
+                </div>
+                <div class="card-body">
+                    <form id="bookForm" class="row g-3" enctype="multipart/form-data">
+                        <div class="col-md-2">
+                            <label class="form-label">Book ID</label>
+                            <input type="text" class="form-control" id="bookId" name="book_id" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Title</label>
+                            <input type="text" class="form-control" id="title" name="title" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Author</label>
+                            <input type="text" class="form-control" id="author" name="author" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Department/Field</label>
+                            <select class="form-control" id="department" name="department" required>
+                                <option value="">Select Department</option>
+                                <option value="Computer Science">Computer Science</option>
+                                <option value="Botany">Botany</option>
+                                <option value="Chemistry">Chemistry</option>
+                                <option value="HPE">HPE</option>
+                                <option value="Urdu">Urdu</option>
+                                <option value="Zoology">Zoology</option>
+                                <option value="Political Science">Political Science</option>
+                                <option value="Physics">Physics</option>
+                                <option value="Economics">Economics</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-success w-100" id="submitBtn">
+                                <i class="fas fa-plus"></i> Add Book
+                            </button>
+                        </div>
+
+                        <!-- Optional Information divider -->
+                        <div class="col-12 mt-2">
+                            <p class="opt-divider mb-0">
+                                <i class="fas fa-info-circle"></i> Optional Information
+                            </p>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">ISBN</label>
+                            <input type="text" class="form-control" name="isbn"
+                                   placeholder="e.g. 978-3-16-148410-0" maxlength="20">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Total Copies</label>
+                            <input type="number" class="form-control" name="total_copies"
+                                   value="1" min="1" max="100">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Publisher</label>
+                            <input type="text" class="form-control" name="publisher"
+                                   placeholder="e.g. Oxford University Press">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Edition</label>
+                            <input type="text" class="form-control" name="edition"
+                                   placeholder="e.g. 3rd Edition">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Year of Publication</label>
+                            <input type="number" class="form-control" name="year_published"
+                                   placeholder="e.g. 2022" min="1900" max="2026">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Book Cover Image <span style="color:#9ca3af;font-weight:400;">(optional)</span></label>
+                            <input type="file" class="form-control" name="cover_image"
+                                   accept=".jpg,.jpeg,.png,.webp">
+                            <small class="text-muted">JPG, PNG or WEBP. Max 16MB.</small>
+                        </div>
+                    </form>
+                    <div class="mt-3" id="editActions" style="display: none;">
+                        <button class="btn btn-secondary" onclick="cancelEdit()">
+                            <i class="fas fa-times"></i> Cancel Edit
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Books Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5><i class="fas fa-list"></i> Books Library</h5>
+                    <span class="badge bg-primary" id="bookCount">{{ books|length }} Books</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped" id="booksTable">
+                            <thead>
+                                <tr>
+                                    <th>Book ID</th>
+                                    <th>Title</th>
+                                    <th>Author</th>
+                                    <th>Copies</th>
+                                    <th>Status</th>
+                                    <th>Issued To</th>
+                                    <th>Issue Date</th>
+                                    <th>Due Date</th>
+                                    <th style="min-width:130px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="booksTableBody">
+                                {% for book in books %}
+                                {% set avail = book[13] if book|length > 13 and book[13] is not none else 1 %}
+                                {% set total = book[12] if book|length > 12 and book[12] is not none else 1 %}
+                                {% set cover = book[14] if book|length > 14 and book[14] else '' %}
+                                <tr>
+                                    <td><strong>{{ book[0] }}</strong></td>
+                                    <td>
+                                        {{ book[1] }}
+                                        {% if book|length > 8 and (book[8] or book[9] or book[10] or book[11]) %}
+                                        <br><small style="color:#6b7280!important;">
+                                            {% if book[8] %}ISBN: {{ book[8] }}{% endif %}
+                                            {% if book[9] %} &bull; {{ book[9] }}{% endif %}
+                                            {% if book[10] %} &bull; {{ book[10] }}{% endif %}
+                                            {% if book[11] %} &bull; {{ book[11] }}{% endif %}
+                                        </small>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ book[2] }}</td>
+                                    <td>
+                                        {% if avail == total %}
+                                            <span class="badge bg-success">{{ avail }} / {{ total }}</span>
+                                        {% elif avail > 0 %}
+                                            <span class="badge bg-warning text-dark">{{ avail }} / {{ total }}</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">0 / {{ total }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if book[3] == 1 %}
+                                            <span class="badge bg-success">Available</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Issued</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ book[4] or '-' }}</td>
+                                    <td>{{ book[5] or '-' }}</td>
+                                    <td>{{ book[6] or '-' }}</td>
+                                    <td>
+                                        <div style="display:flex;gap:4px;flex-wrap:nowrap;align-items:center;">
+                                            <button class="btn btn-sm btn-info view-book-btn"
+                                                style="padding:4px 8px;font-size:12px;"
+                                                data-book-id="{{ book[0] }}"
+                                                data-title="{{ book[1]|replace('"', '&quot;') }}"
+                                                data-author="{{ book[2]|replace('"', '&quot;') }}"
+                                                data-subject="{{ book[7] or '' }}"
+                                                data-isbn="{{ book[8] or '' }}"
+                                                data-publisher="{{ book[9] or '' }}"
+                                                data-year="{{ book[10] or '' }}"
+                                                data-edition="{{ book[11] or '' }}"
+                                                data-total="{{ total }}"
+                                                data-available="{{ avail }}"
+                                                data-cover="{{ cover }}"
+                                                title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-primary"
+                                                style="padding:4px 8px;font-size:12px;"
+                                                onclick="editBook('{{ book[0] }}', '{{ book[1]|replace("'", "\\'")|replace('"', '&quot;') }}', '{{ book[2]|replace("'", "\\'")|replace('"', '&quot;') }}')"
+                                                title="Edit Book">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-danger"
+                                                style="padding:4px 8px;font-size:12px;"
+                                                onclick="deleteBook('{{ book[0] }}')" title="Delete Book">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div id="booksPagination" class="pg-wrap"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Book Panel (Replaces Modal) -->
+<div id="viewBookPanel">
+  <div class="panel-header">
+    <div style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); color: #1d4ed8; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.15);">
+      <i class="fas fa-book-open"></i>
+    </div>
+    Book Details
+  </div>
+  <div class="panel-body" id="viewBookPanelBody">
+    <!-- Content injected via JS -->
+  </div>
+  <div class="panel-buttons">
+    <button class="btn-panel-cancel" onclick="closeViewBook()">Close</button>
+    <button class="btn-panel-edit" id="view-panel-edit-btn">Edit Book</button>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let editMode = false;
+let currentBookId = '';
+
+document.getElementById('bookForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    if (!validateForm(this)) {
+        showMessage('Please fill all required fields', 'danger');
+        return;
+    }
+
+    const formData = new FormData(this);
+    showSpinner();
+    const url = editMode ? '/api/update_book' : '/api/add_book';
+
+    let result;
+    if (editMode) {
+        const data = Object.fromEntries(formData);
+        result = await apiCall(url, data);
+    } else {
+        try {
+            const response = await fetch(url, { method: 'POST', body: formData });
+            result = await response.json();
+        } catch (err) {
+            result = { success: false, message: 'Network error. Please try again.' };
+        }
+    }
+
+    hideSpinner();
+
+    // Duplicate book detected — ask admin how many copies to add
+    if (result.duplicate) {
+        const addMore = confirm(
+            result.message + '\n\nClick OK to add 1 more copy, or Cancel to abort.'
+        );
+        if (addMore) {
+            const fd = new FormData();
+            fd.append('book_id',    result.book_id);
+            fd.append('add_copies', 1);
+            try {
+                const r2  = await fetch('/api/increase_copies', { method: 'POST', body: fd });
+                const d2  = await r2.json();
+                showMessage(d2.message, d2.success ? 'success' : 'danger');
+                if (d2.success) setTimeout(() => location.reload(), 1200);
+            } catch (err) {
+                showMessage('Network error while adding copies.', 'danger');
+            }
+        }
+        return;
+    }
+
+    if (result.success) {
+        const title   = editMode ? 'Book Updated Successfully!' : 'Book Added Successfully!';
+        const message = result.message || (editMode ? 'The book has been updated successfully.' : 'The book has been added to the library.');
+        showSuccessModal(title, message);
+        setTimeout(() => {
+            this.reset();
+            cancelEdit();
+            location.reload();
+        }, 2000);
+    } else {
+        showMessage(result.message, 'danger');
+    }
+});
+
+function editBook(bookId, title, author) {
+    document.getElementById('bookId').value = bookId;
+    document.getElementById('title').value = title;
+    document.getElementById('author').value = author;
+    
+    editMode = true;
+    currentBookId = bookId;
+    
+    document.getElementById('formTitle').textContent = 'Edit Book';
+    document.getElementById('submitBtn').innerHTML = '<i class="fas fa-edit"></i> Update Book';
+    document.getElementById('submitBtn').className = 'btn btn-primary w-100';
+    document.getElementById('editActions').style.display = 'block';
+    
+    // Disable book ID field during edit
+    document.getElementById('bookId').readOnly = true;
+    
+    // Scroll to form
+    document.getElementById('bookForm').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEdit() {
+    editMode = false;
+    currentBookId = '';
+    
+    document.getElementById('formTitle').textContent = 'Add New Book';
+    document.getElementById('submitBtn').innerHTML = '<i class="fas fa-plus"></i> Add Book';
+    document.getElementById('submitBtn').className = 'btn btn-success w-100';
+    document.getElementById('editActions').style.display = 'none';
+    document.getElementById('bookId').readOnly = false;
+    
+    document.getElementById('bookForm').reset();
+}
+
+async function deleteBook(bookId) {
+    if (confirm(`Are you sure you want to delete book "${bookId}"?`)) {
+        const result = await apiCall('/api/delete_book', { book_id: bookId });
+        showMessage(result.message, result.success ? 'success' : 'danger');
+        
+        if (result.success) {
+            setTimeout(() => location.reload(), 1500);
+        }
+    }
+}
+
+
+
+
+
+function changeDepartment() {
+    const department = document.getElementById('departmentSelect').value;
+    window.location.href = `/admin/books?department=${department}`;
+}
+
+function showAllBooks() {
+    const department = document.getElementById('departmentSelect').value;
+    window.location.href = `/admin/books?department=${department}`;
+}
+
+function searchBooks() {
+    const keyword = document.getElementById('searchInput').value;
+    const department = document.getElementById('departmentSelect').value;
+    
+    if (keyword.trim() === '') {
+        showAllBooks();
+        return;
+    }
+    
+    window.location.href = `/admin/books?department=${department}&search=${encodeURIComponent(keyword)}`;
+}
+
+function updateBooksTable(books) {
+    const tbody = document.getElementById('booksTableBody');
+    tbody.innerHTML = '';
+    
+    books.forEach(book => {
+        const statusBadge = book.available ? 
+            '<span class="badge bg-success">Available</span>' : 
+            '<span class="badge bg-danger">Issued</span>';
+        
+        const row = `
+            <tr>
+                <td><strong>${book.book_id}</strong></td>
+                <td>${book.title}</td>
+                <td>${book.author}</td>
+                <td>${statusBadge}</td>
+                <td>${book.issued_to || '-'}</td>
+                <td>${book.issue_date || '-'}</td>
+                <td>${book.due_date || '-'}</td>
+                <td>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-sm btn-primary" onclick="editBook('${book.book_id}', '${book.title}', '${book.author}')" title="Edit Book">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteBook('${book.book_id}')" title="Delete Book">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+    
+    document.getElementById('bookCount').textContent = `${books.length} Books`;
+}
+
+// Real-time search
+document.getElementById('searchInput').addEventListener('input', function() {
+    const keyword = this.value;
+    if (keyword.length > 2) {
+        debouncedSearch(keyword, updateBooksTable);
+    } else if (keyword.length === 0) {
+        showAllBooks();
+    }
+});
+
+// ── Books Pagination + Status Filter Engine ────────────────────────────
+const BOOKS_PAGE_SIZE = 15;
+let booksCurrentPage = 1;
+let booksFilteredRows = [];
+
+function getBooksRows() {
+    return Array.from(document.getElementById('booksTableBody').getElementsByTagName('tr'));
+}
+
+function bookMatchesFilter(row) {
+    const status = document.getElementById('statusFilter').value;
+    const search = document.getElementById('searchInput').value.toLowerCase().trim();
+
+    const statusCell = row.cells[3] ? row.cells[3].textContent.toLowerCase() : '';
+    const id    = row.cells[0] ? row.cells[0].textContent.toLowerCase() : '';
+    const title = row.cells[1] ? row.cells[1].textContent.toLowerCase() : '';
+    const auth  = row.cells[2] ? row.cells[2].textContent.toLowerCase() : '';
+
+    const statusMatch = status === 'all' ||
+        (status === 'available' && statusCell.includes('available')) ||
+        (status === 'issued'    && statusCell.includes('issued'));
+    const searchMatch = search === '' || id.includes(search) || title.includes(search) || auth.includes(search);
+
+    return statusMatch && searchMatch;
+}
+
+function applyBooksFilter(resetPage) {
+    if (resetPage === undefined) resetPage = true;
+    if (resetPage) booksCurrentPage = 1;
+    const allRows = getBooksRows();
+    booksFilteredRows = allRows.filter(bookMatchesFilter);
+
+    const totalPages = Math.max(1, Math.ceil(booksFilteredRows.length / BOOKS_PAGE_SIZE));
+    booksCurrentPage = Math.min(booksCurrentPage, totalPages);
+
+    const start = (booksCurrentPage - 1) * BOOKS_PAGE_SIZE;
+    const end   = start + BOOKS_PAGE_SIZE;
+
+    allRows.forEach(r => r.style.display = 'none');
+    booksFilteredRows.forEach((r, i) => {
+        r.style.display = (i >= start && i < end) ? '' : 'none';
+    });
+
+    document.getElementById('bookCount').textContent = `${booksFilteredRows.length} Books`;
+    renderBooksPagination(totalPages);
+}
+
+function renderBooksPagination(totalPages) {
+    const wrap = document.getElementById('booksPagination');
+    if (!wrap) return;
+    if (totalPages <= 1) { wrap.innerHTML = ''; return; }
+
+    const start = (booksCurrentPage - 1) * BOOKS_PAGE_SIZE + 1;
+    const end   = Math.min(booksCurrentPage * BOOKS_PAGE_SIZE, booksFilteredRows.length);
+
+    let html = `<div class="pg-info">Showing ${start}–${end} of ${booksFilteredRows.length}</div><div class="pg-btns">`;
+    html += `<button class="pg-btn" onclick="goBooksPage(1)" ${booksCurrentPage===1?'disabled':''}><i class="fas fa-angle-double-left"></i></button>`;
+    html += `<button class="pg-btn" onclick="goBooksPage(${booksCurrentPage-1})" ${booksCurrentPage===1?'disabled':''}><i class="fas fa-angle-left"></i></button>`;
+
+    let lo = Math.max(1, booksCurrentPage - 2);
+    let hi = Math.min(totalPages, lo + 4);
+    lo = Math.max(1, hi - 4);
+    for (let p = lo; p <= hi; p++) {
+        html += `<button class="pg-btn ${p===booksCurrentPage?'pg-btn--active':''}" onclick="goBooksPage(${p})">${p}</button>`;
+    }
+
+    html += `<button class="pg-btn" onclick="goBooksPage(${booksCurrentPage+1})" ${booksCurrentPage===totalPages?'disabled':''}><i class="fas fa-angle-right"></i></button>`;
+    html += `<button class="pg-btn" onclick="goBooksPage(${totalPages})" ${booksCurrentPage===totalPages?'disabled':''}><i class="fas fa-angle-double-right"></i></button>`;
+    html += '</div>';
+    wrap.innerHTML = html;
+}
+
+function goBooksPage(p) {
+    booksCurrentPage = p;
+    applyBooksFilter(false);
+    document.getElementById('booksTableBody').closest('.table-responsive').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('statusFilter').addEventListener('change', () => applyBooksFilter(true));
+    document.getElementById('searchInput').addEventListener('input',   () => applyBooksFilter(true));
+    applyBooksFilter(true);
+
+    // ── View Book Panel ──────────────────────────────────────────────
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.view-book-btn');
+        if (!btn) return;
+        const d = btn.dataset;
+
+        // Cover image
+        const cover = (d.cover || '').trim();
+        let coverHtml = '';
+        if (cover && cover !== 'None') {
+            coverHtml = `<img src="/static/uploads/book_covers/${cover}"
+                style="width:110px;height:155px;object-fit:cover;border-radius:10px;
+                       box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15), 0 8px 10px -6px rgba(0,0,0,0.1);display:block; border: 1px solid rgba(226, 232, 240, 0.8);">`;
+        } else {
+            coverHtml = `<div style="width:110px;height:155px;background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+                border-radius:10px;display:flex;align-items:center;justify-content:center;
+                border: 1px solid #e2e8f0; box-shadow: inset 0 2px 4px rgba(255,255,255,0.8), 0 4px 10px rgba(0,0,0,0.05);">
+                <i class="fas fa-book fa-3x" style="color:#cbd5e1;"></i></div>`;
+        }
+
+        const total = parseInt(d.total) || 1;
+        const avail = parseInt(d.available) || 0;
+        
+        let statusHtml = '';
+        let availBgColor = '#f8fafc';
+        let availBorderColor = 'rgba(226, 232, 240, 0.8)';
+        if (avail >= total) {
+            statusHtml = `<span style="background: #f0fdf4; color: #15803d; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 800; border: 1px solid #86efac; box-shadow: 0 2px 4px rgba(22, 163, 74, 0.1);">✓ Available</span>`;
+        } else if (avail === 0) {
+            statusHtml = `<span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 800; border: 1px solid #fca5a5; box-shadow: 0 2px 4px rgba(239, 68, 68, 0.1);">✖ Out of Stock</span>`;
+            availBgColor = '#fffefc';
+            availBorderColor = '#fca5a5';
+        } else {
+            statusHtml = `<span style="background: #fffbeb; color: #b45309; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 800; border: 1px solid #fde68a; box-shadow: 0 2px 4px rgba(217, 119, 6, 0.1);">⚠ Limited (${avail}/${total})</span>`;
+            availBgColor = '#fffefc';
+            availBorderColor = '#fde047';
+        }
+
+        const safeStr = (val) => (val && val !== 'None' ? val : 'N/A');
+
+        const contentHtml = `
+            <div style="display: flex; gap: 20px; align-items: flex-start; margin-bottom: 16px;">
+                <div style="flex-shrink: 0;">
+                    ${coverHtml}
+                </div>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 12px;">
+                    <!-- Basic Info -->
+                    <div class="info-section" style="padding: 12px 16px; height: 100%; display: flex; flex-direction: column; justify-content: center;">
+                        <div class="info-section-title"><i class="fas fa-info-circle" style="color: #2563eb;"></i> Basic Information</div>
+                        <div class="info-section-main" style="font-size: 19px; letter-spacing: -0.3px;">${safeStr(d.title)}</div>
+                        <div class="info-section-sub" style="margin-bottom: 8px;">Author: <span style="color: #0f172a; font-weight: 700;">${safeStr(d.author)}</span></div>
+                        <div class="data-row" style="margin-bottom: 0;">
+                            <span class="data-label">Book ID:</span>
+                            <span class="data-value" style="color: #2563eb; font-size: 15px;">${safeStr(d.bookId)}</span>
+                        </div>
+                        <div class="data-row" style="margin-bottom: 0; margin-top: 4px;">
+                            <span class="data-label">Category:</span>
+                            <span class="data-value">${safeStr(d.subject)}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Publication & Availability -->
+            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                <div class="info-section" style="flex: 1; min-width: 150px; padding: 16px;">
+                    <div class="info-section-title"><i class="fas fa-bookmark" style="color: #7c3aed;"></i> Publication Details</div>
+                    <div class="data-row">
+                        <span class="data-label">ISBN:</span>
+                        <span class="data-value">${safeStr(d.isbn)}</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Publisher:</span>
+                        <span class="data-value">${safeStr(d.publisher)}</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Edition:</span>
+                        <span class="data-value">${safeStr(d.edition)}</span>
+                    </div>
+                    <div class="data-row" style="margin-bottom: 0;">
+                        <span class="data-label">Year:</span>
+                        <span class="data-value">${safeStr(d.year)}</span>
+                    </div>
+                </div>
+
+                <div class="info-section" style="flex: 1; min-width: 150px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; background: ${availBgColor}; border-color: ${availBorderColor};">
+                    <div>
+                        <div class="info-section-title"><i class="fas fa-archive" style="color: #059669;"></i> Availability</div>
+                        <div class="data-row">
+                            <span class="data-label">Total Copies:</span>
+                            <span class="data-value" style="font-size: 15px;">${total}</span>
+                        </div>
+                        <div class="data-row" style="margin-bottom: 16px;">
+                            <span class="data-label">Available:</span>
+                            <span class="data-value" style="font-size: 15px; color: #15803d;">${avail}</span>
+                        </div>
+                    </div>
+                    <div class="data-row" style="margin-bottom: 0; padding-top: 12px; border-top: 1px dashed #cbd5e1;">
+                        <span class="data-label">Status:</span>
+                        ${statusHtml}
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('viewBookPanelBody').innerHTML = contentHtml;
+
+        // Edit button
+        document.getElementById('view-panel-edit-btn').onclick = function() {
+            closeViewBook();
+            editBook(d.bookId, d.title, d.author);
+        };
+
+        // Show panel
+        const panel = document.getElementById('viewBookPanel');
+        panel.style.display = 'block';
+
+        // Calculate position dynamically
+        const pHeight = panel.offsetHeight;
+        const vHeight = window.innerHeight;
+        const scrollY = window.scrollY;
+        
+        let calcTop = scrollY + (vHeight - pHeight) / 2;
+        if (calcTop < scrollY + 20) calcTop = scrollY + 20;
+        
+        panel.style.top = calcTop + 'px';
+    });
+});
+
+function closeViewBook() {
+    document.getElementById('viewBookPanel').style.display = 'none';
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeViewBook();
+});
+</script>
+
+{% endblock %}

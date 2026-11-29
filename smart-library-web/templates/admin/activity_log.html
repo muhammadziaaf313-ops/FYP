@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Activity Log - Smart Library{% endblock %}
+
+{% block content %}
+<style>
+.log-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.log-login    { background:#dbeafe; color:#1d4ed8; }
+.log-logout   { background:#f3f4f6; color:#374151; }
+.log-add      { background:#dcfce7; color:#15803d; }
+.log-edit     { background:#fef9c3; color:#854d0e; }
+.log-delete   { background:#fee2e2; color:#b91c1c; }
+.log-issue    { background:#ede9fe; color:#6d28d9; }
+.log-return   { background:#cffafe; color:#0e7490; }
+.log-fine     { background:#ffedd5; color:#c2410c; }
+.log-other    { background:#f3f4f6; color:#374151; }
+.log-actor    { font-weight: 700; color: #1e3a8a; }
+body.dark-mode .log-actor { color: #93c5fd !important; }
+body.dark-mode .log-badge { filter: brightness(0.85); }
+body.dark-mode .log-filter input,
+body.dark-mode .log-filter select { background:#1e1e1e !important; border-color:#333 !important; color:#e8e8e8 !important; }
+</style>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h2 class="mb-0"><i class="fas fa-history"></i> Activity Log</h2>
+                <p class="text-muted">Complete audit trail of all system actions</p>
+            </div>
+            <a href="{{ url_for('admin_clear_log') }}"
+               class="btn btn-sm btn-outline-danger"
+               onclick="return confirm('Clear ALL log entries? This cannot be undone.')">
+                <i class="fas fa-trash"></i> Clear Log
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body py-3">
+            <form method="get" class="d-flex gap-2 flex-wrap log-filter">
+                <input type="text" class="form-control" name="q" value="{{ q }}"
+                       placeholder="Search actor / detail…" style="flex:1; min-width:180px;">
+                <select class="form-select" name="action_filter" style="max-width:180px;">
+                    <option value="">All Actions</option>
+                    {% for a in action_types %}
+                    <option value="{{ a }}" {% if action_filter == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i> Filter
+                </button>
+                <a href="{{ url_for('admin_activity_log') }}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Reset
+                </a>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Log Entries</h5>
+            <span class="badge bg-primary">{{ total }} entries</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Timestamp</th>
+                            <th>Actor</th>
+                            <th>Action</th>
+                            <th>Detail</th>
+                            <th>IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in logs %}
+                        {% set al = row[2].lower() %}
+                        {% if 'login' in al %}{% set bc = 'log-login' %}
+                        {% elif 'logout' in al %}{% set bc = 'log-logout' %}
+                        {% elif 'add' in al or 'register' in al or 'creat' in al %}{% set bc = 'log-add' %}
+                        {% elif 'edit' in al or 'updat' in al %}{% set bc = 'log-edit' %}
+                        {% elif 'delet' in al or 'remov' in al %}{% set bc = 'log-delete' %}
+                        {% elif 'issue' in al %}{% set bc = 'log-issue' %}
+                        {% elif 'return' in al %}{% set bc = 'log-return' %}
+                        {% elif 'fine' in al %}{% set bc = 'log-fine' %}
+                        {% else %}{% set bc = 'log-other' %}{% endif %}
+                        <tr>
+                            <td class="text-muted" style="font-size:0.8rem;">{{ row[0] }}</td>
+                            <td style="white-space:nowrap; font-size:0.82rem;">{{ row[5] }}</td>
+                            <td><span class="log-actor">{{ row[1] }}</span></td>
+                            <td><span class="log-badge {{ bc }}">{{ row[2] }}</span></td>
+                            <td style="font-size:0.85rem; max-width:320px; word-break:break-word;">{{ row[3] or '—' }}</td>
+                            <td style="font-size:0.78rem; color:#94a3b8;">{{ row[4] or '—' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="fas fa-history fa-2x mb-2 d-block opacity-25"></i>
+                                No log entries found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if total_pages > 1 %}
+        <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <small class="text-muted">Page {{ page }} of {{ total_pages }}</small>
+            <div class="d-flex gap-2">
+                {% if page > 1 %}
+                <a href="?page={{ page-1 }}&q={{ q }}&action_filter={{ action_filter }}"
+                   class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-chevron-left"></i> Prev
+                </a>
+                {% endif %}
+                {% if page < total_pages %}
+                <a href="?page={{ page+1 }}&q={{ q }}&action_filter={{ action_filter }}"
+                   class="btn btn-sm btn-outline-primary">
+                    Next <i class="fas fa-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

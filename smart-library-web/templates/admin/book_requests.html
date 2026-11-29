@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Book Requests - Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div>
+                    <h2 class="mb-0"><i class="fas fa-inbox"></i> Book Requests</h2>
+                    <p class="text-muted mb-0">Review pending book requests from students.</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-warning text-dark">Pending: {{ pending_count }}</span>
+                    <span class="badge bg-secondary">Total: {{ total_count }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="row mb-3">
+                <div class="col-12">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body p-0">
+                    {% if requests %}
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>ID</th>
+                                    <th>Dept</th>
+                                    <th>Book Title</th>
+                                    <th>Requested On</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in requests %}
+                                <tr {% if r.status == 'pending' %}style="background:#fff8f5;"{% elif r.status == 'approved' %}style="background:#f4fff5;"{% elif r.status == 'rejected' %}style="background:#fff5f5;color:#6c757d;"{% endif %}>
+                                    <td>{{ r.student_name }}</td>
+                                    <td>{{ r.student_id }}</td>
+                                    <td>{{ r.department or 'N/A' }}</td>
+                                    <td>{{ r.book_title }}</td>
+                                    <td>{{ r.request_date }}</td>
+                                    <td>
+                                        {% if r.status == 'pending' %}
+                                            <span class="badge bg-warning text-dark">Pending</span>
+                                        {% elif r.status == 'approved' %}
+                                            <span class="badge bg-success">Approved</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Rejected</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if r.status == 'pending' %}
+                                            <div class="d-flex gap-2 flex-wrap">
+                                                <form method="POST" action="{{ url_for('admin_request_action', request_id=r.id) }}">
+                                                    <input type="hidden" name="action" value="approve">
+                                                    <button class="btn btn-success btn-sm">✔ Approve</button>
+                                                </form>
+                                                <form method="POST" action="{{ url_for('admin_request_action', request_id=r.id) }}">
+                                                    <input type="hidden" name="action" value="reject">
+                                                    <button class="btn btn-danger btn-sm">✖ Reject</button>
+                                                </form>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="p-4">
+                        <div class="alert alert-secondary mb-0">
+                            <i class="fas fa-info-circle"></i> There are no book requests at this time.
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

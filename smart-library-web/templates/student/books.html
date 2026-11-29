@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Books - Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-book-open"></i> Browse Books</h2>
+            <p class="text-muted">Discover books from our collection</p>
+        </div>
+    </div>
+
+    <!-- Admin Contact Alert -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-warning" role="alert">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>Important:</strong> To borrow or return books, please contact the library admin. Students cannot perform these actions directly.
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-search"></i> Search Books</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search by title, author, or book ID...">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-primary w-100" onclick="searchBooks()">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-secondary w-100" onclick="showAllBooks()">
+                                <i class="fas fa-list"></i> Show All
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Books -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5><i class="fas fa-book-open"></i> Available Books</h5>
+                    <span class="badge bg-success" id="bookCount">{{ books|length }} Available</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Book ID</th>
+                                    <th>Title</th>
+                                    <th>Author</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="availableBooksTable">
+                                {% for book in books %}
+                                <tr>
+                                    <td><strong>{{ book[0] }}</strong></td>
+                                    <td>{{ book[1] }}</td>
+                                    <td>{{ book[2] }}</td>
+                                    <td>
+{% set existing_status = request_status.get(book[0]) %}
+{% if existing_status == 'pending' %}
+    <span class="badge bg-warning text-dark">Request Pending</span>
+{% elif existing_status == 'approved' and book[0] in currently_issued %}
+    <span class="badge bg-info text-dark">Currently Borrowed</span>
+{% else %}
+    <form method="POST" action="{{ url_for('student_request_book') }}">
+        <input type="hidden" name="book_id" value="{{ book[0] }}">
+        <button type="submit" class="btn btn-primary btn-sm">
+            📖 Request Book
+        </button>
+    </form>
+{% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Removed borrowBook function - students cannot borrow directly
+
+function searchBooks() {
+    const keyword = document.getElementById('searchInput').value;
+    
+    if (keyword.trim() === '') {
+        showAllBooks();
+        return;
+    }
+    
+    debouncedSearch(keyword, updateAvailableBooksTable);
+}
+
+function showAllBooks() {
+    location.reload();
+}
+
+function updateAvailableBooksTable(books) {
+    const tbody = document.getElementById('availableBooksTable');
+    tbody.innerHTML = '';
+    
+    const availableBooks = books.filter(book => book.available === 1);
+    
+    availableBooks.forEach(book => {
+        const row = `
+            <tr>
+                <td><strong>${book.book_id}</strong></td>
+                <td>${book.title}</td>
+                <td>${book.author}</td>
+                <td>
+                    <!-- Removed borrow button - admin only -->
+                    <span class="badge bg-success">Available</span>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+    
+    document.getElementById('bookCount').textContent = `${availableBooks.length} Available`;
+}
+
+// Real-time search
+document.getElementById('searchInput').addEventListener('input', function() {
+    const keyword = this.value;
+    if (keyword.length > 2) {
+        debouncedSearch(keyword, updateAvailableBooksTable);
+    } else if (keyword.length === 0) {
+        showAllBooks();
+    }
+});
+</script>
+{% endblock %}

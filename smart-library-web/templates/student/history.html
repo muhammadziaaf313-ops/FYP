@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}My History - Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-history"></i> My Borrowing History</h2>
+            <p class="text-muted">Track your borrowed books and fines</p>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card info">
+                <div class="card-body">
+                    <h3>{{ history|selectattr('10', 'equalto', 'issued')|list|length }}</h3>
+                    <p><i class="fas fa-book"></i> Currently Borrowed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card success">
+                <div class="card-body">
+                    <h3>{{ history|selectattr('10', 'equalto', 'returned')|list|length }}</h3>
+                    <p><i class="fas fa-check-circle"></i> Returned Books</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card warning">
+                <div class="card-body">
+                    <h3>{{ history|length }}</h3>
+                    <p><i class="fas fa-list"></i> Total Transactions</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <h3>{{ history|sum(attribute='9')|int }} PKR</h3>
+                    <p><i class="fas fa-money-bill"></i> Total Fines</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-list"></i> Complete History</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Book ID</th>
+                                    <th>Title</th>
+                                    <th>Author</th>
+                                    <th>Subject</th>
+                                    <th>Class/Semester</th>
+                                    <th>Issue Date</th>
+                                    <th>Due Date</th>
+                                    <th>Return Date</th>
+                                    <th>Fine</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in history %}
+                                <tr>
+                                    <td><strong>{{ transaction[1] }}</strong></td>
+                                    <td>{{ transaction[11] if transaction|length > 11 else transaction[8] }}</td>
+                                    <td>{{ transaction[12] if transaction|length > 12 else transaction[9] }}</td>
+                                    <td>
+                                        {% if transaction|length > 5 and transaction[5] %}
+                                            <span class="badge bg-info">{{ transaction[5] }}</span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if transaction|length > 4 and transaction[4] %}
+                                            <span class="badge bg-secondary">{{ transaction[4] }}</span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ transaction[6] if transaction|length > 12 else transaction[3] }}</td>
+                                    <td>{{ transaction[7] if transaction|length > 12 else transaction[4] }}</td>
+                                    <td>{{ (transaction[8] if transaction|length > 12 else transaction[5]) or '-' }}</td>
+                                    <td>
+                                        {% set fine_idx = 9 if transaction|length > 12 else 6 %}
+                                        {% if transaction[fine_idx] > 0 %}
+                                            <span class="badge bg-danger">{{ transaction[fine_idx] }} PKR</span>
+                                        {% else %}
+                                            <span class="badge bg-success">0 PKR</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% set status_idx = 10 if transaction|length > 12 else 7 %}
+                                        {% if transaction[status_idx] == 'issued' %}
+                                            <span class="badge bg-warning">Currently Borrowed</span>
+                                        {% else %}
+                                            <span class="badge bg-success">Returned</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

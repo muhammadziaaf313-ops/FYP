@@ -1,0 +1,558 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Hero Carousel Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div id="libraryCarousel" class="carousel slide" data-bs-ride="carousel">
+                <div class="carousel-indicators">
+                    <button type="button" data-bs-target="#libraryCarousel" data-bs-slide-to="0" class="active"></button>
+                    <button type="button" data-bs-target="#libraryCarousel" data-bs-slide-to="1"></button>
+                    <button type="button" data-bs-target="#libraryCarousel" data-bs-slide-to="2"></button>
+                </div>
+                <div class="carousel-inner">
+                    <div class="carousel-item active">
+                        <div class="carousel-slide" style="background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1519682337058-a94d519337bc?auto=format&fit=crop&w=1920&q=80') center/cover;">
+                            <div class="carousel-caption">
+                                <h3><i class="fas fa-tachometer-alt"></i> Welcome to Smart Library</h3>
+                                <p>Manage your library efficiently with our comprehensive system</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="carousel-item">
+                        <div class="carousel-slide" style="background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') center/cover;">
+                            <div class="carousel-caption">
+                                <h3><i class="fas fa-book"></i> Digital Book Management</h3>
+                                <p>Track, issue, and manage thousands of books seamlessly</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="carousel-item">
+                        <div class="carousel-slide" style="background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1481627834876-b7833e8f5570?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') center/cover;">
+                            <div class="carousel-caption">
+                                <h3><i class="fas fa-chart-line"></i> Analytics & Reports</h3>
+                                <p>Monitor library statistics and generate comprehensive reports</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="carousel-control-prev" type="button" data-bs-target="#libraryCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#libraryCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0 dashboard-title"><i class="fas fa-chart-line"></i> Dashboard Overview</h2>
+            <p class="text-muted">Welcome back, {{ session.username }}! Here's your library statistics.</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card info">
+                <div class="card-body">
+                    <div class="stats-icon-wrap"><i class="fas fa-book-open"></i></div>
+                    <h3 class="stats-val">{{ stats.total_books }}</h3>
+                    <p class="stats-lbl">Total Books</p>
+                    <div class="stats-sub"><i class="fas fa-layer-group"></i> All departments</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card success">
+                <div class="card-body">
+                    <div class="stats-icon-wrap"><i class="fas fa-check-circle"></i></div>
+                    <h3 class="stats-val">{{ stats.available_books }}</h3>
+                    <p class="stats-lbl">Available Books</p>
+                    <div class="stats-sub"><i class="fas fa-door-open"></i> Ready to issue</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card warning">
+                <div class="card-body">
+                    <div class="stats-icon-wrap"><i class="fas fa-hand-holding"></i></div>
+                    <h3 class="stats-val">{{ stats.issued_books }}</h3>
+                    <p class="stats-lbl">Issued Books</p>
+                    <div class="stats-sub"><i class="fas fa-user-clock"></i> Currently borrowed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <div class="stats-icon-wrap"><i class="fas fa-users"></i></div>
+                    <h3 class="stats-val">{{ stats.total_students }}</h3>
+                    <p class="stats-lbl">Total Students</p>
+                    <div class="stats-sub"><i class="fas fa-id-card"></i> Registered</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Fine Summary Card -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card fine-summary-card">
+                <div class="card-body">
+                    <div class="fine-summary-inner">
+                        <div class="fine-summary-icon"><i class="fas fa-receipt"></i></div>
+                        <div class="fine-summary-text">
+                            <span class="fine-summary-lbl">Total Fines Collected</span>
+                            <span class="fine-summary-val">PKR {{ stats.total_fines | int }}</span>
+                        </div>
+                        <a href="{{ url_for('admin_fines') }}" class="fine-summary-link">
+                            View Details <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-bolt"></i> Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin_books') }}" class="btn btn-primary btn-lg w-100 quick-action-btn">
+                                <i class="fas fa-plus"></i><br>Add New Book
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin_issue_return') }}" class="btn btn-success btn-lg w-100 quick-action-btn">
+                                <i class="fas fa-exchange-alt"></i><br>Issue / Return
+                            </a>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <a href="{{ url_for('admin_students') }}" class="btn btn-info btn-lg w-100 quick-action-btn">
+                                <i class="fas fa-users"></i><br>View Students
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-clock"></i> Recent Activity</h5>
+                </div>
+                <div class="card-body">
+                    <div class="activity-item">
+                        <i class="fas fa-book text-primary"></i>
+                        <div class="activity-content">
+                            <p><strong>System Status:</strong> All systems operational</p>
+                            <small class="text-muted">Library management system is running smoothly</small>
+                        </div>
+                    </div>
+                    <div class="activity-item">
+                        <i class="fas fa-users text-success"></i>
+                        <div class="activity-content">
+                            <p><strong>Active Students:</strong> {{ stats.total_students }} registered</p>
+                            <small class="text-muted">Students can borrow up to 3 books each</small>
+                        </div>
+                    </div>
+                    <div class="activity-item">
+                        <i class="fas fa-money-bill text-warning"></i>
+                        <div class="activity-content">
+                            <p><strong>Total Fines:</strong> {{ stats.total_fines }} PKR collected</p>
+                            <small class="text-muted">Late return fines at 100 PKR per day</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-calendar"></i> System Info</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div id="dashboard-clock" class="mb-3" style="font-size: 1.2rem; font-weight: 600;"></div>
+                    <hr>
+                    <div class="system-info">
+                        <p><strong>Library System</strong></p>
+                        <p class="text-muted">Version 2.0</p>
+                        <p class="text-muted">Multi-page Web Application</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* Ultra-Professional Carousel */
+.carousel {
+    border-radius: 25px;
+    overflow: hidden;
+    box-shadow: 
+        0 20px 50px rgba(0,0,0,0.2),
+        0 10px 25px rgba(0,0,0,0.15);
+    margin-bottom: 40px;
+    border: 2px solid rgba(255,255,255,0.2);
+}
+
+.carousel-slide {
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.carousel-caption {
+    background: rgba(0,0,0,0.8);
+    border-radius: 20px;
+    padding: 40px;
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 
+        0 15px 35px rgba(0,0,0,0.3),
+        inset 0 1px 0 rgba(255,255,255,0.1);
+}
+
+.carousel-caption h3 {
+    font-size: 2rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: #fff;
+}
+
+.carousel-caption p {
+    font-size: 1.1rem;
+    margin: 0;
+    color: rgba(255,255,255,0.9);
+}
+
+.carousel-indicators button {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: transparent;
+}
+
+.carousel-indicators button.active {
+    background: #3498db;
+}
+
+.carousel-control-prev,
+.carousel-control-next {
+    width: 5%;
+}
+
+.carousel-control-prev-icon,
+.carousel-control-next-icon {
+    background-size: 20px;
+    width: 40px;
+    height: 40px;
+    background-color: rgba(0,0,0,0.5);
+    border-radius: 50%;
+}
+
+/* Dashboard Title */
+.dashboard-title {
+    color: #ffffff;
+    font-weight: 700;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+
+/* ── Enhanced Stats Cards ────────────────────────────────────────── */
+.stats-card {
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.stats-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15) !important;
+    z-index: 10;
+}
+.stats-card .card-body {
+    display: flex; flex-direction: column;
+    align-items: flex-start; gap: 6px;
+    padding: 24px 22px 20px;
+    position: relative;
+}
+.stats-icon-wrap {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: rgba(255,255,255,0.22);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem; color: #fff;
+    margin-bottom: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.stats-card:hover .stats-icon-wrap {
+    transform: scale(1.15) rotate(10deg);
+    background: rgba(255,255,255,0.35);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+.stats-val {
+    font-size: 2.2rem !important; font-weight: 800 !important;
+    color: #fff !important; line-height: 1 !important;
+    margin: 0 !important; letter-spacing: -0.03em;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+.stats-lbl {
+    font-size: 0.95rem !important; font-weight: 600 !important;
+    color: rgba(255,255,255,0.95) !important;
+    margin: 0 !important; text-shadow: none !important;
+}
+.stats-sub {
+    font-size: 0.72rem; font-weight: 500;
+    color: rgba(255,255,255,0.72) !important;
+    text-shadow: none !important;
+    display: flex; align-items: center; gap: 5px;
+    margin-top: 2px;
+}
+
+/* Fine summary banner */
+.fine-summary-card {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%) !important;
+    border: 1px solid rgba(239,68,68,0.25) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15) !important;
+    transition: box-shadow 0.2s ease, transform 0.2s ease !important;
+}
+.fine-summary-card:hover {
+    box-shadow: 0 8px 28px rgba(239,68,68,0.2) !important;
+    transform: translateY(-2px) !important;
+}
+.fine-summary-card .card-body { padding: 18px 24px !important; }
+.fine-summary-inner {
+    display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+.fine-summary-icon {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: rgba(239,68,68,0.18);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; color: #f87171; flex-shrink: 0;
+}
+.fine-summary-text {
+    display: flex; flex-direction: column; gap: 2px; flex: 1;
+}
+.fine-summary-lbl {
+    font-size: 0.75rem; font-weight: 600; color: rgba(255,255,255,0.55) !important;
+    text-transform: uppercase; letter-spacing: 0.08em; text-shadow: none !important;
+}
+.fine-summary-val {
+    font-size: 1.5rem; font-weight: 800; color: #f87171 !important;
+    letter-spacing: -0.02em; text-shadow: none !important;
+    font-family: 'Poppins', sans-serif;
+}
+.fine-summary-link {
+    font-size: 0.8rem; font-weight: 600; color: rgba(255,255,255,0.6) !important;
+    text-decoration: none; white-space: nowrap;
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.15);
+    transition: background 0.2s, color 0.2s;
+}
+.fine-summary-link:hover {
+    background: rgba(255,255,255,0.08);
+    color: #fff !important;
+}
+
+/* Activity Items */
+.activity-item {
+    display: flex;
+    align-items: center;
+    padding: 20px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    border-left: 3px solid transparent;
+}
+
+.activity-item:hover {
+    transform: translateX(8px);
+    background: linear-gradient(90deg, rgba(52, 152, 219, 0.08) 0%, rgba(52, 152, 219, 0) 100%);
+    border-left: 3px solid #3498db;
+    border-radius: 0 10px 10px 0;
+    padding-left: 15px;
+    margin-left: -15px;
+    margin-right: -15px;
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-item i {
+    font-size: 1.8rem;
+    margin-right: 20px;
+    width: 40px;
+    text-align: center;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.activity-item:hover i {
+    transform: scale(1.2);
+    color: #3498db !important;
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-content p {
+    margin: 0;
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: #2d3436 !important;
+    text-shadow: none;
+}
+
+.activity-content small {
+    font-size: 0.9rem;
+    opacity: 0.8;
+    color: #636e72 !important;
+    text-shadow: none;
+}
+
+.system-info {
+    text-align: center;
+    padding: 20px;
+}
+
+.system-info p {
+    margin-bottom: 8px;
+    font-size: 1rem;
+    color: #2d3436 !important;
+    text-shadow: none;
+}
+
+/* Responsive Carousel */
+@media (max-width: 768px) {
+    .carousel-slide {
+        height: 250px;
+    }
+    
+    .carousel-caption {
+        padding: 20px;
+    }
+    
+    .carousel-caption h3 {
+        font-size: 1.5rem;
+    }
+    
+    .carousel-caption p {
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .carousel-slide {
+        height: 200px;
+    }
+    
+    .carousel-caption {
+        padding: 15px;
+    }
+    
+    .carousel-caption h3 {
+        font-size: 1.3rem;
+    }
+    
+    .carousel-caption p {
+        font-size: 0.9rem;
+    }
+}
+
+/* Quick Action Buttons */
+.quick-action-btn {
+    transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+}
+.quick-action-btn:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+}
+.quick-action-btn i {
+    transition: transform 0.3s ease;
+}
+.quick-action-btn:hover i {
+    transform: scale(1.2) translateY(-2px);
+}
+
+/* Base Card Hover */
+.card {
+    transition: all 0.3s ease;
+}
+.card:hover {
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+/* Animations */
+@keyframes scaleIn {
+    0% { opacity: 0; transform: scale(0.9); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+.scale-in {
+    animation: scaleIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes slideInRight {
+    0% { opacity: 0; transform: translateX(-20px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+.slide-in {
+    animation: slideInRight 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+</style>
+
+<script>
+// Initialize carousel with custom settings
+document.addEventListener('DOMContentLoaded', function() {
+    const carousel = document.getElementById('libraryCarousel');
+    if (carousel) {
+        // Auto-advance carousel every 5 seconds
+        setInterval(function() {
+            const nextButton = carousel.querySelector('.carousel-control-next');
+            if (nextButton) {
+                nextButton.click();
+            }
+        }, 5000);
+    }
+    
+    // Add animation classes to dashboard elements
+    const statsCards = document.querySelectorAll('.stats-card');
+    statsCards.forEach((card, index) => {
+        card.style.animationDelay = `${index * 0.2}s`;
+        card.classList.add('scale-in');
+    });
+    
+    // Animate activity items
+    const activityItems = document.querySelectorAll('.activity-item');
+    activityItems.forEach((item, index) => {
+        item.style.animationDelay = `${index * 0.1}s`;
+        item.classList.add('slide-in');
+    });
+});
+</script>
+{% endblock %}

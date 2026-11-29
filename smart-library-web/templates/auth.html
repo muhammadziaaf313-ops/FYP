@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Library - Login</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/auth.css') }}" rel="stylesheet">
+</head>
+<body>
+    <!-- Loading Spinner Overlay -->
+    <div id="loadingSpinner" class="loading-spinner-overlay">
+        <div class="loading-spinner">
+            <div class="spinner-ring"></div>
+            <div class="spinner-text">Processing...</div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="forms-container">
+            <div class="signin-signup">
+
+                <!-- ══ SIGN IN FORM (unchanged) ══════════════════════════ -->
+                <form action="{{ url_for('login') }}" method="POST" class="sign-in-form">
+                    <h2 class="title">Sign In</h2>
+                    <p style="font-weight:600; color:#555; margin-bottom:8px; font-size:0.95rem;">Are you a Student or an Admin?</p>
+                    <div class="role-toggle">
+                        <button type="button" class="role-btn active" data-role="admin" onclick="selectRole('admin')">
+                            <i class="fas fa-user-shield"></i> Admin
+                        </button>
+                        <button type="button" class="role-btn" data-role="student" onclick="selectRole('student')">
+                            <i class="fas fa-user-graduate"></i> Student
+                        </button>
+                    </div>
+                    <input type="hidden" name="role" id="roleInput" value="admin">
+                    
+                    <div id="adminFields" class="input-field">
+                        <i class="fas fa-user"></i>
+                        <input type="text" name="username" placeholder="Username / Admin Name" id="adminUsername" required>
+                    </div>
+                    
+                    <div id="studentFields" class="input-field" style="display:none;">
+                        <i class="fas fa-user"></i>
+                        <input type="text" name="student_identifier" placeholder="Student Name / Student ID" id="studentUsername">
+                    </div>
+                    
+                    <div class="input-field">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" name="password" placeholder="Password" required>
+                    </div>
+                    <input type="submit" value="Login" class="btn solid">
+                    <p class="social-text">Default Admin: admin / admin123</p>
+                </form>
+
+                <!-- ══ SIGN UP FORM — full membership application ════════ -->
+                <form action="{{ url_for('student_library_registration') }}" method="POST"
+                      enctype="multipart/form-data" class="sign-up-form" id="membershipForm">
+
+                    <h2 class="title" style="font-size:1.6rem; margin-bottom:4px;">Apply for Membership</h2>
+                    <p class="social-text" style="font-size:0.72rem; margin-bottom:8px; color:#888;">
+                        Fill in your details — Admin will review &amp; approve your application.
+                    </p>
+
+                    <!-- scrollable form body -->
+                    <div class="signup-scroll-body">
+
+                        <!-- ── PERSONAL INFORMATION ── -->
+                        <div class="form-section-label">
+                            <i class="fas fa-user-circle"></i> Personal Information
+                        </div>
+
+                        <div class="input-field-sm">
+                            <i class="fas fa-id-badge"></i>
+                            <input type="text" name="student_id" placeholder="Student ID / Roll No *" required>
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-user"></i>
+                            <input type="text" name="student_name" placeholder="Full Name *" required>
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-users"></i>
+                            <input type="text" name="father_name" placeholder="Father's Name">
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-phone"></i>
+                            <input type="tel" name="mobile_number" placeholder="Mobile Number *" required>
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-envelope"></i>
+                            <input type="email" name="email" placeholder="Email Address">
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <input type="text" name="address" placeholder="City / Address">
+                        </div>
+
+                        <!-- ── ACADEMIC INFORMATION ── -->
+                        <div class="form-section-label" style="margin-top:10px;">
+                            <i class="fas fa-graduation-cap"></i> Academic Information
+                        </div>
+
+                        <div class="input-field-sm">
+                            <i class="fas fa-building"></i>
+                            <select name="department" required>
+                                <option value="">Department *</option>
+                                <option value="computer_science">Computer Science</option>
+                                <option value="botany">Botany</option>
+                                <option value="chemistry">Chemistry</option>
+                                <option value="hpe">HPE</option>
+                                <option value="urdu">Urdu</option>
+                                <option value="zoology">Zoology</option>
+                                <option value="political_science">Political Science</option>
+                                <option value="physics">Physics</option>
+                                <option value="economics">Economics</option>
+                            </select>
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-book-open"></i>
+                            <input type="text" name="student_class" placeholder="Class / Program (e.g. BS CS)">
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-layer-group"></i>
+                            <select name="semester">
+                                <option value="">Semester / Year</option>
+                                <option>Semester 1</option><option>Semester 2</option>
+                                <option>Semester 3</option><option>Semester 4</option>
+                                <option>Semester 5</option><option>Semester 6</option>
+                                <option>Semester 7</option><option>Semester 8</option>
+                                <option>1st Year</option><option>2nd Year</option>
+                            </select>
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-flask"></i>
+                            <input type="text" name="subject" placeholder="Subject / Specialization">
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-calendar-alt"></i>
+                            <input type="text" name="academic_year" placeholder="Academic Year (e.g. 2024-25)">
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-certificate"></i>
+                            <input type="text" name="qualification" placeholder="Qualification (e.g. Intermediate)">
+                        </div>
+                        <div class="input-field-sm">
+                            <i class="fas fa-school"></i>
+                            <input type="text" name="previous_institution" placeholder="Previous Institution (if any)">
+                        </div>
+
+                        <!-- ── PHOTO ── -->
+                        <div class="form-section-label" style="margin-top:10px;">
+                            <i class="fas fa-camera"></i> Student Photo
+                        </div>
+                        <div class="photo-upload-row">
+                            <div class="photo-thumb-wrap" id="photoThumbWrap">
+                                <i class="fas fa-user photo-thumb-icon" id="photoThumbIcon"></i>
+                                <img id="photoThumb" src="#" alt="" style="display:none;">
+                            </div>
+                            <label class="photo-upload-btn" for="photoInput">
+                                <i class="fas fa-upload"></i> Choose Photo
+                                <input type="file" id="photoInput" name="student_image"
+                                       accept=".jpg,.jpeg,.png" style="display:none;">
+                            </label>
+                        </div>
+
+                    </div><!-- end signup-scroll-body -->
+
+                    <button type="submit" class="btn solid" style="margin-top:12px; width:200px; font-size:0.82rem;">
+                        <i class="fas fa-paper-plane"></i> Submit Application
+                    </button>
+
+                    <p class="social-text" style="font-size:0.7rem; margin-top:6px;">
+                        Already approved?
+                        <a href="#" id="goActivate" style="color:#4481eb; font-weight:600;">Activate Account</a>
+                    </p>
+                </form>
+
+                <!-- ══ ACTIVATE ACCOUNT FORM (hidden by default, shown via JS) ══ -->
+                <form action="{{ url_for('activate_account') }}" method="POST"
+                      class="sign-up-form" id="activateForm" style="display:none; opacity:0; z-index:0;">
+                    <h2 class="title" style="font-size:1.7rem;">Activate Account</h2>
+                    <p class="social-text" style="font-size:0.75rem; color:#888; margin-bottom:8px;">
+                        For students whose membership was <strong>approved</strong> by admin.
+                    </p>
+                    <div class="input-field">
+                        <i class="fas fa-id-card"></i>
+                        <input type="text" name="student_id" placeholder="Your Approved Student ID" required>
+                    </div>
+                    <div class="input-field">
+                        <i class="fas fa-user"></i>
+                        <input type="text" name="username" placeholder="Choose a Username" required>
+                    </div>
+                    <div class="input-field">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" name="password" placeholder="Choose a Password" required>
+                    </div>
+                    <input type="submit" value="Activate Account" class="btn solid">
+                    <p class="social-text" style="font-size:0.72rem;">
+                        <a href="#" id="goApply" style="color:#4481eb; font-weight:600;">
+                            ← Back to Apply for Membership
+                        </a>
+                    </p>
+                </form>
+
+            </div><!-- end signin-signup -->
+        </div><!-- end forms-container -->
+
+        <div class="panels-container">
+            <div class="panel left-panel">
+                <div class="content">
+                    <h3>New Student?</h3>
+                    <p>Apply for library membership. Fill in your details and wait for admin approval to access the library system.</p>
+                    <button class="btn transparent" id="sign-up-btn">Sign Up</button>
+                </div>
+                <img src="{{ url_for('static', filename='images/log.svg') }}" class="image" alt="">
+            </div>
+
+            <div class="panel right-panel">
+                <div class="content">
+                    <h3>Already a Member?</h3>
+                    <p>Sign in to access your dashboard and manage your library activities!</p>
+                    <button class="btn transparent" id="sign-in-btn">Sign In</button>
+                </div>
+                <img src="{{ url_for('static', filename='images/register.svg') }}" class="image" alt="">
+            </div>
+        </div>
+    </div><!-- end .container -->
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-messages">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">
+                        {{ message }}
+                        <span class="close-flash">&times;</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+
+    <script>
+    // ── Toggle between Apply and Activate forms ──────────────────────────────
+    const membershipForm = document.getElementById('membershipForm');
+    const activateForm   = document.getElementById('activateForm');
+
+    function showActivate() {
+        membershipForm.style.display = 'none';
+        membershipForm.style.opacity = '0';
+        activateForm.style.display  = 'flex';
+        activateForm.style.opacity  = '1';
+        activateForm.style.zIndex   = '2';
+    }
+    function showApply() {
+        activateForm.style.display  = 'none';
+        activateForm.style.opacity  = '0';
+        membershipForm.style.display = 'flex';
+        membershipForm.style.opacity = '1';
+        membershipForm.style.zIndex  = '2';
+    }
+
+    document.getElementById('goActivate').addEventListener('click', function(e) {
+        e.preventDefault(); showActivate();
+    });
+    document.getElementById('goApply').addEventListener('click', function(e) {
+        e.preventDefault(); showApply();
+    });
+
+    // ── Photo preview ─────────────────────────────────────────────────────────
+    document.getElementById('photoInput').addEventListener('change', function() {
+        const file = this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const thumb = document.getElementById('photoThumb');
+            const icon  = document.getElementById('photoThumbIcon');
+            thumb.src = e.target.result;
+            thumb.style.display = 'block';
+            icon.style.display  = 'none';
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // ── If flash message indicates student needs activation, show activate form
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    (function() {
+        const msgs = {{ messages | tojson }};
+        // Only show activate form when credentials are missing — NOT when
+        // "already activated" or "activated successfully" (which mean the
+        // student should just log in, not activate again)
+        const needsActivateKeywords = ['credentials are not set', 'set your password'];
+        const blockKeywords = ['already activated', 'activated successfully', 'already approved'];
+        const needsActivate = msgs.some(m =>
+            needsActivateKeywords.some(k => m[1].toLowerCase().includes(k)) &&
+            !blockKeywords.some(b => m[1].toLowerCase().includes(b))
+        );
+        if (needsActivate) showActivate();
+    })();
+    {% endif %}
+    {% endwith %}
+    </script>
+
+    <!-- Animated particle background -->
+    <canvas id="authParticles"></canvas>
+    <script>
+    (function () {
+        const canvas = document.getElementById('authParticles');
+        const ctx    = canvas.getContext('2d');
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        resize();
+        window.addEventListener('resize', resize);
+        const COLORS = ['rgba(68,129,235,','rgba(4,190,254,','rgba(116,185,255,','rgba(255,255,255,'];
+        function rand(min, max) { return Math.random() * (max - min) + min; }
+        function makeParticle() {
+            return { x: rand(0,canvas.width), y: rand(0,canvas.height), r: rand(1.5,4.5),
+                     dx: rand(-0.35,0.35), dy: rand(-0.55,-0.15), alpha: rand(0.08,0.28),
+                     color: COLORS[Math.floor(Math.random()*COLORS.length)] };
+        }
+        const COUNT = Math.min(90, Math.floor(window.innerWidth/14));
+        const particles = Array.from({length:COUNT}, makeParticle);
+        const LINK_DIST = 130;
+        function drawLinks() {
+            for (let i=0;i<particles.length;i++) {
+                for (let j=i+1;j<particles.length;j++) {
+                    const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+                    const dist=Math.sqrt(dx*dx+dy*dy);
+                    if (dist<LINK_DIST) {
+                        ctx.beginPath();
+                        ctx.strokeStyle=`rgba(116,185,255,${(1-dist/LINK_DIST)*0.12})`;
+                        ctx.lineWidth=0.8;
+                        ctx.moveTo(particles[i].x,particles[i].y);
+                        ctx.lineTo(particles[j].x,particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+        function tick() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            drawLinks();
+            particles.forEach(p => {
+                ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+                ctx.fillStyle=p.color+p.alpha+')'; ctx.fill();
+                p.x+=p.dx; p.y+=p.dy;
+                if (p.y<-10) { p.y=canvas.height+10; p.x=rand(0,canvas.width); }
+                if (p.x<-10) { p.x=canvas.width+10; }
+                if (p.x>canvas.width+10) { p.x=-10; }
+            });
+            requestAnimationFrame(tick);
+        }
+        tick();
+    })();
+    </script>
+</body>
+</html>

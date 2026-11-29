@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-user"></i> My Profile</h2>
+            <p class="text-muted">View and manage your account information</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-user"></i> Profile Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" class="form-control" value="{{ session.username }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Student ID</label>
+                        <input type="text" class="form-control" value="{{ session.student_id }}" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <input type="text" class="form-control" value="Student" readonly>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-bar"></i> Account Statistics</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Books Currently Borrowed</label>
+                        <input type="text" class="form-control" value="Loading..." readonly id="currentBooks">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total Books Borrowed</label>
+                        <input type="text" class="form-control" value="Loading..." readonly id="totalBooks">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total Fines Paid</label>
+                        <input type="text" class="form-control" value="Loading..." readonly id="totalFines">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // This would typically fetch data via API
+    document.getElementById('currentBooks').value = '0 books';
+    document.getElementById('totalBooks').value = '0 books';
+    document.getElementById('totalFines').value = '0 PKR';
+});
+</script>
+{% endblock %}

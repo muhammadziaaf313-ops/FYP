@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Library System{% endblock %}</title>
+    <!-- Dark mode: apply saved preference before CSS paints to prevent flash -->
+    <script>if(localStorage.getItem('theme')==='dark')document.body?document.body.classList.add('dark-mode'):document.addEventListener('DOMContentLoaded',function(){document.body.classList.add('dark-mode');});</script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/responsive.css') }}" rel="stylesheet">
+</head>
+<body class="fade-in">
+    <!-- Loading Spinner Overlay -->
+    <div id="loadingSpinner" class="loading-spinner-overlay">
+        <div class="loading-spinner">
+            <div class="spinner-ring"></div>
+            <div class="spinner-text">Processing...</div>
+        </div>
+    </div>
+    
+    <!-- Centered Success Message Modal -->
+    <div id="successModal" class="success-modal-overlay">
+        <div class="success-modal-content">
+            <div class="success-icon">✓</div>
+            <h2 class="success-title" id="successTitle">Success!</h2>
+            <p class="success-message" id="successMessage">Operation completed successfully</p>
+        </div>
+    </div>
+    
+    <!-- Centered Error Message Modal -->
+    <div id="errorModal" class="success-modal-overlay">
+        <div class="success-modal-content" style="border-left: 5px solid #dc3545;">
+            <div class="success-icon" style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); color: white;">✕</div>
+            <h2 class="success-title" id="errorTitle" style="color: #dc3545 !important;">Error!</h2>
+            <p class="success-message" id="errorMessage">An error occurred</p>
+        </div>
+    </div>
+    <div class="wrapper">
+        <!-- Mobile Overlay -->
+        <div class="mobile-overlay" id="mobileOverlay"></div>
+        
+        <!-- Sidebar -->
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-container">
+                    <div class="logo-placeholder">
+                        <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="Smart Library Logo" class="logo-img">
+                    </div>
+                    <div class="logo-text">
+                        <h3>Smart Library</h3>
+                        <small>Management System</small>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="list-unstyled components">
+                {% if session.role == 'admin' %}
+                    <li class="{% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+                        <a href="{{ url_for('admin_dashboard') }}">
+                            <i class="fas fa-tachometer-alt"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_books' %}active{% endif %}">
+                        <a href="{{ url_for('admin_books') }}">
+                            <i class="fas fa-book"></i> Books
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_issue_return' %}active{% endif %}">
+                        <a href="{{ url_for('admin_issue_return') }}">
+                            <i class="fas fa-exchange-alt"></i> Issue / Return
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_students' %}active{% endif %}">
+                        <a href="{{ url_for('admin_students') }}">
+                            <i class="fas fa-users"></i> Students
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_book_requests' %}active{% endif %}">
+                        <a href="{{ url_for('admin_book_requests') }}">
+                            <i class="fas fa-inbox"></i> Book Requests
+                            {% if pending_request_count and pending_request_count > 0 %}
+                                <span class="badge bg-danger ms-2">{{ pending_request_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_fines' %}active{% endif %}">
+                        <a href="{{ url_for('admin_fines') }}">
+                            <i class="fas fa-money-bill"></i> Fines
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_add_student' %}active{% endif %}">
+                        <a href="{{ url_for('admin_add_student') }}">
+                            <i class="fas fa-user-plus"></i> Add Student
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_notifications' %}active{% endif %}">
+                        <a href="{{ url_for('admin_notifications') }}">
+                            <i class="fas fa-bell"></i> Notifications
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_reports' %}active{% endif %}">
+                        <a href="{{ url_for('admin_reports') }}">
+                            <i class="fas fa-chart-bar"></i> Reports
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_profile' %}active{% endif %}">
+                        <a href="{{ url_for('admin_profile') }}">
+                            <i class="fas fa-user-cog"></i> Profile
+                        </a>
+                    </li>
+                    <!-- ── NEW FEATURES ── -->
+                    <li class="{% if request.endpoint == 'admin_advanced_search' %}active{% endif %}">
+                        <a href="{{ url_for('admin_advanced_search') }}">
+                            <i class="fas fa-search-plus"></i> Advanced Search
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_activity_log' %}active{% endif %}">
+                        <a href="{{ url_for('admin_activity_log') }}">
+                            <i class="fas fa-history"></i> Activity Log
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_feedback' %}active{% endif %}">
+                        <a href="{{ url_for('admin_feedback') }}">
+                            <i class="fas fa-comments"></i> Feedback
+                            {% if feedback_pending_count and feedback_pending_count > 0 %}
+                                <span class="badge bg-warning text-dark ms-2">{{ feedback_pending_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_lost_damaged' %}active{% endif %}">
+                        <a href="{{ url_for('admin_lost_damaged') }}">
+                            <i class="fas fa-exclamation-triangle"></i> Lost &amp; Damaged
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_backup' %}active{% endif %}">
+                        <a href="{{ url_for('admin_backup') }}">
+                            <i class="fas fa-database"></i> Backup
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_membership_requests' %}active{% endif %}">
+                        <a href="{{ url_for('admin_membership_requests') }}">
+                            <i class="fas fa-id-card"></i> Membership Requests
+                            {% if membership_pending_count and membership_pending_count > 0 %}
+                                <span class="badge bg-danger ms-2">{{ membership_pending_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'admin_registration_qr' %}active{% endif %}">
+                        <a href="{{ url_for('admin_registration_qr') }}">
+                            <i class="fas fa-qrcode"></i> Registration QR Code
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="{% if request.endpoint == 'student_dashboard' %}active{% endif %}">
+                        <a href="{{ url_for('student_dashboard') }}">
+                            <i class="fas fa-tachometer-alt"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'student_books' %}active{% endif %}">
+                        <a href="{{ url_for('student_books') }}">
+                            <i class="fas fa-book-open"></i> Browse Books
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'student_history' %}active{% endif %}">
+                        <a href="{{ url_for('student_history') }}">
+                            <i class="fas fa-history"></i> My History
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'student_notifications' %}active{% endif %}">
+                        <a href="{{ url_for('student_notifications') }}">
+                            <i class="fas fa-bell"></i> Notifications
+                            {% if unread_count and unread_count > 0 %}
+                                <span class="badge bg-danger ms-1">{{ unread_count }}</span>
+                            {% endif %}
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'student_profile' %}active{% endif %}">
+                        <a href="{{ url_for('student_profile') }}">
+                            <i class="fas fa-user"></i> Profile
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'student_feedback' %}active{% endif %}">
+                        <a href="{{ url_for('student_feedback') }}">
+                            <i class="fas fa-comment-dots"></i> Feedback
+                        </a>
+                    </li>
+                    <li class="{% if request.endpoint == 'student_my_library_card' %}active{% endif %}">
+                        <a href="{{ url_for('student_my_library_card') }}">
+                            <i class="fas fa-id-card"></i> My Library Card
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+            
+            <div class="sidebar-footer">
+                <a href="{{ url_for('logout') }}" class="btn btn-danger btn-sm">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </nav>
+
+        <!-- Page Content -->
+        <div id="content" class="content">
+            <!-- Top Navigation -->
+            <nav class="navbar navbar-expand-lg navbar-light bg-light">
+                <div class="container-fluid">
+                    <button type="button" id="sidebarCollapse" class="btn btn-info d-lg-inline-block">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    
+                    <!-- Mobile Menu Button -->
+                    <button type="button" id="mobileMenuToggle" class="btn btn-info d-lg-none">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    
+                    <div class="navbar-nav ms-auto">
+                        <div class="user-info d-flex align-items-center gap-2">
+                            <!-- Dark mode toggle — sits alongside user avatar -->
+                            <button id="darkModeToggle" class="dark-mode-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+                                <i class="fas fa-moon" id="darkModeIcon"></i>
+                            </button>
+                            <div class="user-avatar me-2">
+                                <i class="fas fa-user-circle"></i>
+                            </div>
+                            <div class="user-details d-none d-md-block">
+                                <span class="navbar-text me-3">
+                                    Welcome, <strong>{{ session.username }}</strong> 
+                                    <span class="badge bg-primary">{{ session.role.title() }}</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Professional Header Section -->
+            <div class="library-header">
+                <div class="header-content">
+                    <div class="header-text">
+                        <h1 class="main-heading" style="font-size: 2rem;">SMART LIBRARY MANAGEMENT</h1>
+                        <div class="animated-text-container">
+                            <span class="animated-text" id="animatedText"></span>
+                            <span class="cursor">|</span>
+                        </div>
+                    </div>
+                    <div class="header-right">
+                        <!-- Header Navigation Bar -->
+                        <nav class="header-navbar">
+                            {% if session.role == 'admin' %}
+                                <a href="{{ url_for('admin_dashboard') }}" class="header-nav-item {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+                                    Dashboard
+                                </a>
+                                <a href="{{ url_for('admin_books') }}" class="header-nav-item {% if request.endpoint == 'admin_books' %}active{% endif %}">
+                                    Books
+                                </a>
+                                <a href="{{ url_for('admin_students') }}" class="header-nav-item {% if request.endpoint == 'admin_students' %}active{% endif %}">
+                                    Students
+                                </a>
+                                <a href="{{ url_for('admin_fines') }}" class="header-nav-item {% if request.endpoint == 'admin_fines' %}active{% endif %}">
+                                    Fines
+                                </a>
+                                <a href="{{ url_for('admin_profile') }}" class="header-nav-item {% if request.endpoint == 'admin_profile' %}active{% endif %}">
+                                    Profile
+                                </a>
+                            {% else %}
+                                <a href="{{ url_for('student_dashboard') }}" class="header-nav-item {% if request.endpoint == 'student_dashboard' %}active{% endif %}">
+                                    Dashboard
+                                </a>
+                                <a href="{{ url_for('student_books') }}" class="header-nav-item {% if request.endpoint == 'student_books' %}active{% endif %}">
+                                    Books
+                                </a>
+                                <a href="{{ url_for('student_notifications') }}" class="header-nav-item {% if request.endpoint == 'student_notifications' %}active{% endif %}" id="headerNotifLink">
+                                    🔔 Notifications
+                                    {% if unread_count and unread_count > 0 %}
+                                        <span class="badge bg-danger ms-2">{{ unread_count }}</span>
+                                    {% endif %}
+                                </a>
+                                <a href="{{ url_for('student_profile') }}" class="header-nav-item {% if request.endpoint == 'student_profile' %}active{% endif %}">
+                                    Profile
+                                </a>
+                            {% endif %}
+                        </nav>
+                        <div class="header-logo">
+                            <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="GPGC Logo" class="logo-image">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Main Content -->
+            <div class="main-content">
+                {% block content %}{% endblock %}
+            </div>
+            
+            <!-- Footer -->
+            <footer class="footer footer-enhanced">
+                <!-- top divider -->
+                <div class="footer-divider"></div>
+
+                <div class="container-fluid">
+                    <div class="row footer-row">
+
+                        <!-- Col 1 : Copyright -->
+                        <div class="col-md-4 footer-col">
+                            <div class="footer-brand">
+                                <i class="fas fa-book-open footer-brand-icon"></i>
+                                <span class="footer-brand-name">Smart Library</span>
+                            </div>
+                            <p class="footer-copy">
+                                &copy; 2026 Smart Library Management System.<br>
+                                GPGC LAKKI MARWAT<br>
+                                All rights reserved.
+                            </p>
+                        </div>
+
+                        <!-- Col 2 : Contact / Social -->
+                        <div class="col-md-4 footer-col footer-col-center">
+                            <p class="footer-section-title">Contact Us via</p>
+                            <div class="social-icons footer-social-row">
+                                <div class="social-icon facebook">
+                                    <a href="https://www.facebook.com/share/1DBCxvhvaG/" target="_blank" title="Facebook">
+                                        <i class="fab fa-facebook-f"></i>
+                                    </a>
+                                </div>
+                                <div class="social-icon whatsapp">
+                                    <a href="https://chat.whatsapp.com/I6cJ88g4Alh9VcHYuwm6ey" target="_blank" title="WhatsApp">
+                                        <i class="fab fa-whatsapp"></i>
+                                    </a>
+                                </div>
+                                <!-- Email icon (new) -->
+                                <div class="social-icon footer-email">
+                                    <a href="mailto:bsgpgclakki@gmail.com" title="Email">
+                                        <i class="fas fa-envelope"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            <p class="footer-email-text">bsgpgclakki@gmail.com</p>
+                        </div>
+
+                        <!-- Col 3 : Developers -->
+                        <div class="col-md-4 footer-col footer-col-right">
+                            <p class="footer-section-title">Developed &amp; Built by</p>
+                            <ul class="footer-dev-list">
+                                <li><i class="fas fa-code footer-dev-icon"></i> Fahd Khan</li>
+                                <li><i class="fas fa-code footer-dev-icon"></i> Muhammad Ziaaf</li>
+                                <li><i class="fas fa-code footer-dev-icon"></i> Safi Ur Rehman</li>
+                            </ul>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Bottom bar -->
+                <div class="footer-bottom-bar">
+                    <p class="footer-bottom-text">Crafted with <i class="fas fa-heart" style="color:#e17055;font-size:0.75rem;"></i> for GPGC Lakki Marwat &mdash; Smart Library Management System &copy; 2026</p>
+                </div>
+            </footer>
+
+            <!-- Back to Top button -->
+            <button id="backToTop" class="back-to-top" title="Back to top" aria-label="Back to top">
+                <i class="fas fa-chevron-up"></i>
+            </button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+    {% if session.role == 'student' %}
+    <script>
+    function updateUnreadBadge() {
+        fetch('/api/unread_count').then(r => r.json()).then(data => {
+            const count = data.count || 0;
+            ['headerUnreadBadge', 'sidebarUnreadBadge'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (count > 0) { el.textContent = count; el.style.display = 'inline'; }
+                else { el.style.display = 'none'; }
+            });
+        }).catch(() => {});
+    }
+    updateUnreadBadge();
+    setInterval(updateUnreadBadge, 30000);
+    </script>
+    {% endif %}
+    {% block scripts %}{% endblock %}
+
+    <!-- Back to Top script -->
+    <script>
+    (function () {
+        const btn = document.getElementById('backToTop');
+        if (!btn) return;
+        window.addEventListener('scroll', function () {
+            btn.classList.toggle('btt-visible', window.scrollY > 300);
+        }, { passive: true });
+        btn.addEventListener('click', function () {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-tachometer-alt"></i> Admin Dashboard</h2>
+    </div>
+</div>
+
+<!-- Book Management Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card dashboard-card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-book"></i> Book Management</h5>
+            </div>
+            <div class="card-body">
+                <form id="bookForm" class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" id="bookId" placeholder="Book ID" required>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" class="form-control" id="title" placeholder="Title" required>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" id="author" placeholder="Author" required>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-plus"></i> Add
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="row g-2 mb-3">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control" id="searchInput" placeholder="Search books...">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-info w-100" onclick="searchBooks()">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-secondary w-100" onclick="loadBooks()">
+                            <i class="fas fa-refresh"></i> All
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Issue/Return Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card dashboard-card">
+            <div class="card-header bg-warning text-dark">
+                <h5><i class="fas fa-exchange-alt"></i> Issue / Return Books</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" id="issueBookId" placeholder="Book ID">
+                    </div>
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" id="studentId" placeholder="Student ID">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="number" class="form-control" id="days" value="14" min="1" max="60">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-warning w-100" onclick="issueBook()">
+                            <i class="fas fa-hand-holding"></i> Issue
+                        </button>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-dark w-100" onclick="returnBook()">
+                            <i class="fas fa-undo"></i> Return
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Books Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card dashboard-card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-list"></i> Books Library</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Book ID</th>
+                                <th>Title</th>
+                                <th>Author</th>
+                                <th>Status</th>
+                                <th>Issued To</th>
+                                <th>Due Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="booksTable">
+                            {% for book in books %}
+                            <tr>
+                                <td>{{ book[0] }}</td>
+                                <td>{{ book[1] }}</td>
+                                <td>{{ book[2] }}</td>
+                                <td>
+                                    {% if book[3] == 1 %}
+                                        <span class="badge bg-success">Available</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Issued</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ book[4] or '-' }}</td>
+                                <td>{{ book[6] or '-' }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary" onclick="editBook('{{ book[0] }}', '{{ book[1] }}', '{{ book[2] }}')">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger" onclick="deleteBook('{{ book[0] }}')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <a href="{{ url_for('transactions') }}" class="btn btn-info btn-lg w-100">
+            <i class="fas fa-history"></i> View All Transactions
+        </a>
+    </div>
+    <div class="col-md-6">
+        <button class="btn btn-success btn-lg w-100" onclick="exportData()">
+            <i class="fas fa-download"></i> Export Data
+        </button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let editMode = false;
+let currentBookId = '';
+
+document.getElementById('bookForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const bookId = document.getElementById('bookId').value;
+    const title = document.getElementById('title').value;
+    const author = document.getElementById('author').value;
+    
+    const formData = new FormData();
+    formData.append('book_id', bookId);
+    formData.append('title', title);
+    formData.append('author', author);
+    
+    const url = editMode ? '/update_book' : '/add_book';
+    
+    fetch(url, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        showMessage(data.message, data.success ? 'success' : 'danger');
+        if (data.success) {
+            document.getElementById('bookForm').reset();
+            editMode = false;
+            document.querySelector('#bookForm button').innerHTML = '<i class="fas fa-plus"></i> Add';
+            loadBooks();
+        }
+    });
+});
+
+function editBook(bookId, title, author) {
+    document.getElementById('bookId').value = bookId;
+    document.getElementById('title').value = title;
+    document.getElementById('author').value = author;
+    editMode = true;
+    currentBookId = bookId;
+    document.querySelector('#bookForm button').innerHTML = '<i class="fas fa-edit"></i> Update';
+}
+
+function deleteBook(bookId) {
+    if (confirm('Are you sure you want to delete this book?')) {
+        const formData = new FormData();
+        formData.append('book_id', bookId);
+        
+        fetch('/delete_book', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            showMessage(data.message, data.success ? 'success' : 'danger');
+            if (data.success) loadBooks();
+        });
+    }
+}
+
+function issueBook() {
+    const bookId = document.getElementById('issueBookId').value;
+    const studentId = document.getElementById('studentId').value;
+    const days = document.getElementById('days').value;
+    
+    if (!bookId || !studentId) {
+        showMessage('Please fill all fields', 'danger');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('book_id', bookId);
+    formData.append('student_id', studentId);
+    formData.append('days', days);
+    
+    fetch('/issue_book', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        showMessage(data.message, data.success ? 'success' : 'danger');
+        if (data.success) {
+            document.getElementById('issueBookId').value = '';
+            document.getElementById('studentId').value = '';
+            loadBooks();
+        }
+    });
+}
+
+function returnBook() {
+    const bookId = document.getElementById('issueBookId').value;
+    
+    if (!bookId) {
+        showMessage('Please enter Book ID', 'danger');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('book_id', bookId);
+    
+    fetch('/return_book', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        showMessage(data.message, data.success ? 'success' : 'danger');
+        if (data.success) {
+            document.getElementById('issueBookId').value = '';
+            loadBooks();
+        }
+    });
+}
+
+function searchBooks() {
+    const keyword = document.getElementById('searchInput').value;
+    
+    fetch(`/search_books?keyword=${encodeURIComponent(keyword)}`)
+    .then(response => response.json())
+    .then(books => {
+        updateBooksTable(books);
+    });
+}
+
+function loadBooks() {
+    location.reload();
+}
+
+function updateBooksTable(books) {
+    const tbody = document.getElementById('booksTable');
+    tbody.innerHTML = '';
+    
+    books.forEach(book => {
+        const row = `
+            <tr>
+                <td>${book.book_id}</td>
+                <td>${book.title}</td>
+                <td>${book.author}</td>
+                <td>
+                    ${book.available ? '<span class="badge bg-success">Available</span>' : '<span class="badge bg-danger">Issued</span>'}
+                </td>
+                <td>${book.issued_to || '-'}</td>
+                <td>${book.due_date || '-'}</td>
+                <td>
+                    <button class="btn btn-sm btn-primary" onclick="editBook('${book.book_id}', '${book.title}', '${book.author}')">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteBook('${book.book_id}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function showMessage(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.querySelector('main').insertBefore(alertDiv, document.querySelector('main').firstChild);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+
+function exportData() {
+    showMessage('Export functionality coming soon!', 'info');
+}
+</script>
+{% endblock %}

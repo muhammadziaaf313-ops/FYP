@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Lost & Damaged Books - Smart Library{% endblock %}
+
+{% block content %}
+<style>
+.ld-badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.7rem; font-weight:700; text-transform:uppercase; }
+.ld-lost     { background:#fee2e2; color:#b91c1c; }
+.ld-damaged  { background:#ffedd5; color:#c2410c; }
+.ld-open     { background:#fef9c3; color:#854d0e; }
+.ld-resolved { background:#dcfce7; color:#15803d; }
+body.dark-mode .ld-badge { filter: brightness(0.85); }
+</style>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h2 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Lost &amp; Damaged Books</h2>
+                <p class="text-muted">Track lost and damaged book incidents</p>
+            </div>
+            <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#reportModal">
+                <i class="fas fa-plus"></i> Report Incident
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3>{{ lost_count }}</h3>
+                    <p><i class="fas fa-search"></i> Lost Books</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card warning">
+                <div class="card-body text-center">
+                    <h3>{{ damaged_count }}</h3>
+                    <p><i class="fas fa-tools"></i> Damaged Books</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card info">
+                <div class="card-body text-center">
+                    <h3>{{ open_count }}</h3>
+                    <p><i class="fas fa-folder-open"></i> Open Cases</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stats-card success">
+                <div class="card-body text-center">
+                    <h3>PKR {{ total_cost | int }}</h3>
+                    <p><i class="fas fa-money-bill"></i> Total Cost</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5><i class="fas fa-list"></i> Incident Records</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Book ID</th>
+                            <th>Student ID</th>
+                            <th>Type</th>
+                            <th>Replacement Cost</th>
+                            <th>Fine Charged</th>
+                            <th>Notes</th>
+                            <th>Status</th>
+                            <th>Reported</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in records %}
+                        <tr>
+                            <td>{{ r[0] }}</td>
+                            <td><strong>{{ r[1] }}</strong></td>
+                            <td>{{ r[2] or '—' }}</td>
+                            <td><span class="ld-badge ld-{{ r[3] }}">{{ r[3] }}</span></td>
+                            <td>PKR {{ r[4] | int }}</td>
+                            <td>PKR {{ r[5] | int }}</td>
+                            <td style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r[6] or '—' }}</td>
+                            <td><span class="ld-badge ld-{{ r[7] }}">{{ r[7] }}</span></td>
+                            <td style="font-size:0.82rem; white-space:nowrap;">{{ r[8] }}</td>
+                            <td>
+                                {% if r[7] == 'open' %}
+                                <form method="post" action="{{ url_for('admin_resolve_ld', record_id=r[0]) }}" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm btn-success"
+                                            onclick="return confirm('Mark as resolved?')">
+                                        <i class="fas fa-check"></i> Resolve
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted" style="font-size:0.82rem;">Resolved</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10" class="text-center py-5 text-muted">
+                                <i class="fas fa-check-circle fa-2x mb-2 d-block opacity-25"></i>
+                                No incidents reported.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Modal -->
+<div class="modal fade" id="reportModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-exclamation-triangle"></i> Report Incident</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{{ url_for('admin_report_ld') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Book ID <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="book_id" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Student ID (if applicable)</label>
+                        <input type="text" class="form-control" name="student_id">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Incident Type <span class="text-danger">*</span></label>
+                        <select class="form-select" name="report_type" required>
+                            <option value="lost">Lost</option>
+                            <option value="damaged">Damaged</option>
+                        </select>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Replacement Cost (PKR)</label>
+                            <input type="number" class="form-control" name="replacement_cost" value="0" min="0">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fine Charged (PKR)</label>
+                            <input type="number" class="form-control" name="fine_charged" value="0" min="0">
+                        </div>
+                    </div>
+                    <div class="mb-3 mt-3">
+                        <label class="form-label">Notes</label>
+                        <textarea class="form-control" name="notes" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-save"></i> Report
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

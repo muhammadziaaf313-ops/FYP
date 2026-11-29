@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Add Student - Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-user-plus"></i> Add Student</h2>
+            <p class="text-muted">Register new students for library access</p>
+        </div>
+    </div>
+
+    <!-- Add Student Form -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-user-plus"></i> Student Registration</h5>
+                </div>
+                <div class="card-body">
+                    <form id="addStudentForm" class="row g-3" enctype="multipart/form-data">
+                        <div class="col-md-6">
+                            <label class="form-label">Student ID <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="student_id" id="studentIdInput" placeholder="e.g., Enter Roll number" required>
+                            <div class="invalid-feedback" id="studentIdError"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Student Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="student_name" required placeholder="Enter your name here ">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Student Class <span class="text-danger">*</span></label>
+                            <select class="form-select" name="student_class" id="studentClass" required>
+                                <option value="">Select Class</option>
+                                <optgroup label="BS Programs">
+                                    <option value="BS Computer Science">BS Computer Science</option>
+                                    <option value="BS Mathematics">BS Mathematics</option>
+                                    <option value="BS Botany">BS Botany</option>
+                                    <option value="BS Zoology">BS Zoology</option>
+                                    <option value="BS Chemistry">BS Chemistry</option>
+                                    <option value="BS Physics">BS Physics</option>
+                                    <option value="BS Political Science">BS Political Science</option>
+                                    <option value="BS Urdu">BS Urdu</option>
+                                    <option value="BS Economics">BS Economics</option>
+                                    <option value="BS HPE">BS HPE</option>
+                                </optgroup>
+                                <optgroup label="Intermediate Programs">
+                                    <option value="Pre-Medical">Pre-Medical</option>
+                                    <option value="Pre-Engineering">Pre-Engineering</option>
+                                    <option value="General Science">General Science</option>
+                                    <option value="ICS">ICS</option>
+                                    <option value="Arts">Arts</option>
+                                    <option value="Humanities">Humanities</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Semester / Year <span class="text-danger">*</span></label>
+                            <select class="form-select" name="semester_year" id="semesterYear" required>
+                                <option value="">Select Class First</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Mobile Number</label>
+                            <input type="tel" class="form-control" name="mobile_number" placeholder="03XX-XXXXXXX">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Password <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="password" placeholder="Set login password for student" required>
+                            <small class="form-text text-muted">Student will use this password to log in.</small>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Student Image <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control" name="student_image" accept=".png,.jpg,.jpeg" required>
+                           <small  class="form-text text-muted" style="color: black;" !important;>Only PNG, JPG, and JPEG files are allowed</small>
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-user-plus"></i> Add Student
+                            </button>
+                            <button type="reset" class="btn btn-secondary ms-2">
+                                <i class="fas fa-times"></i> Clear Form
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Dynamic semester/year dropdown logic (same as issue_return page)
+document.getElementById('studentClass').addEventListener('change', function() {
+    const selectedClass = this.value;
+    const semesterYearSelect = document.getElementById('semesterYear');
+    
+    // Clear existing options first
+    semesterYearSelect.innerHTML = '<option value="">Select Semester/Year</option>';
+    
+    // Fix: Check if selected class starts with "BS" for BS programs
+    if (selectedClass && selectedClass.startsWith('BS')) {
+        // BS programs: Show Semester 1 through Semester 8
+        for (let i = 1; i <= 8; i++) {
+            const option = document.createElement('option');
+            option.value = `Semester ${i}`;
+            option.textContent = `Semester ${i}`;
+            semesterYearSelect.appendChild(option);
+        }
+    } else if (selectedClass && (selectedClass === 'Pre-Medical' || selectedClass === 'Pre-Engineering' || 
+               selectedClass === 'General Science' || selectedClass === 'ICS' || 
+               selectedClass === 'Arts' || selectedClass === 'Humanities')) {
+        // Intermediate programs: Show 1st Year and 2nd Year only
+        const yearOptions = ['1st Year', '2nd Year'];
+        yearOptions.forEach(year => {
+            const optionElement = document.createElement('option');
+            optionElement.value = year;
+            optionElement.textContent = year;
+            semesterYearSelect.appendChild(optionElement);
+        });
+    }
+});
+
+// Clear error state when user starts typing in student ID field
+document.getElementById('studentIdInput').addEventListener('input', function() {
+    this.classList.remove('is-invalid');
+    document.getElementById('studentIdError').textContent = '';
+});
+
+// Form submission
+document.getElementById('addStudentForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    // Clear previous error states
+    const studentIdInput = document.getElementById('studentIdInput');
+    const studentIdError = document.getElementById('studentIdError');
+    studentIdInput.classList.remove('is-invalid');
+    studentIdError.textContent = '';
+    
+    if (!validateForm(this)) {
+        showMessage('Please fill all required fields', 'danger');
+        return;
+    }
+    
+    const formData = new FormData(this);
+    const studentClass = formData.get('student_class');
+    
+    // Show spinner
+    showSpinner();
+    
+    try {
+        const response = await fetch('/api/add_student', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        // Hide spinner
+        hideSpinner();
+        
+        if (result.success) {
+            // Show centered success modal with department name
+            showSuccessModal('Student Added Successfully!', result.message || `The student has been registered successfully in ${studentClass}.`);
+            
+            // Reset form after modal
+            setTimeout(() => {
+                this.reset();
+                document.getElementById('semesterYear').innerHTML = '<option value="">Select Class First</option>';
+            }, 1000);
+        } else {
+            // Check if it's a student ID conflict in the same department
+            if (result.message && result.message.includes('Student ID already exists in')) {
+                // Highlight the student ID field
+                studentIdInput.classList.add('is-invalid');
+                studentIdError.textContent = result.message;
+                studentIdInput.focus();
+            } else {
+                showMessage(result.message, 'danger');
+            }
+        }
+    } catch (error) {
+        hideSpinner();
+        showMessage('Error adding student. Please try again.', 'danger');
+    }
+});
+</script>
+{% endblock %}

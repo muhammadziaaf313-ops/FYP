@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-history"></i> All Transactions</h2>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card dashboard-card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-list"></i> Transaction History</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Transaction ID</th>
+                                <th>Book ID</th>
+                                <th>Title</th>
+                                <th>Student ID</th>
+                                <th>Issue Date</th>
+                                <th>Due Date</th>
+                                <th>Return Date</th>
+                                <th>Fine</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in transactions %}
+                            <tr>
+                                <td>{{ transaction[0] }}</td>
+                                <td>{{ transaction[1] }}</td>
+                                <td>{{ transaction[8] }}</td>
+                                <td>{{ transaction[2] }}</td>
+                                <td>{{ transaction[3] }}</td>
+                                <td>{{ transaction[4] }}</td>
+                                <td>{{ transaction[5] or '-' }}</td>
+                                <td>
+                                    {% if transaction[6] > 0 %}
+                                        <span class="badge bg-danger">{{ transaction[6] }} PKR</span>
+                                    {% else %}
+                                        <span class="badge bg-success">0 PKR</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if transaction[7] == 'issued' %}
+                                        <span class="badge bg-warning">Issued</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Returned</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}

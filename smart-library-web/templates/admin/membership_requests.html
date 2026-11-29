@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Membership Requests – Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+    <!-- Page Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <div>
+            <h4 class="mb-0 fw-bold"><i class="fas fa-id-card me-2 text-primary"></i>Membership Requests</h4>
+            <small class="text-muted">Student self-registration applications pending review</small>
+        </div>
+        <a href="{{ url_for('student_library_registration') }}" class="btn btn-outline-primary btn-sm" target="_blank">
+            <i class="fas fa-external-link-alt me-1"></i>View Registration Page
+        </a>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-4">
+            <div class="card border-0 shadow-sm text-center py-3">
+                <div class="fs-2 fw-bold text-warning">{{ pending_count }}</div>
+                <div class="text-muted small">Pending</div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card border-0 shadow-sm text-center py-3">
+                <div class="fs-2 fw-bold text-success">{{ approved_count }}</div>
+                <div class="text-muted small">Approved</div>
+            </div>
+        </div>
+        <div class="col-sm-4">
+            <div class="card border-0 shadow-sm text-center py-3">
+                <div class="fs-2 fw-bold text-danger">{{ rejected_count }}</div>
+                <div class="text-muted small">Rejected</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="mb-3">
+        {% for f, label in [('all','All'),('pending','Pending'),('approved','Approved'),('rejected','Rejected')] %}
+        <a href="{{ url_for('admin_membership_requests', status=f) }}"
+           class="btn btn-sm me-1 {{ 'btn-primary' if status_filter == f else 'btn-outline-secondary' }}">
+            {{ label }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Requests Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            {% if requests %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Photo</th>
+                            <th>Student ID</th>
+                            <th>Name</th>
+                            <th>Department</th>
+                            <th>Mobile</th>
+                            <th>Submitted</th>
+                            <th>Status</th>
+                            <th>Membership No</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for r in requests %}
+                    {# columns: 0=id,1=student_id,2=student_name,3=father_name,4=department,
+                       5=student_class,6=semester,7=subject,8=mobile_number,9=email,
+                       10=address,11=qualification,12=previous_institution,13=student_image,
+                       14=status,15=membership_number,16=issue_date,17=expiry_date,
+                       18=admin_notes,19=submitted_at,20=reviewed_at #}
+                    <tr>
+                        <td>
+                            {% if r[13] %}
+                            <img src="{{ url_for('static', filename='uploads/students/' ~ r[13]) }}"
+                                 alt="Photo" style="width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #dbeafe;"
+                                 onerror="this.src='https://via.placeholder.com/44?text=?'">
+                            {% else %}
+                            <div style="width:44px;height:44px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;color:#2563eb;">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td><code>{{ r[1] }}</code></td>
+                        <td>
+                            <strong>{{ r[2] }}</strong>
+                            {% if r[3] %}<br><small class="text-muted">S/O {{ r[3] }}</small>{% endif %}
+                        </td>
+                        <td>
+                            {{ (r[4] or '').replace('_',' ').title() }}
+                            {% if r[5] %}<br><small class="text-muted">{{ r[5] }}</small>{% endif %}
+                            {% if r[6] %}<small class="text-muted"> – {{ r[6] }}</small>{% endif %}
+                        </td>
+                        <td>{{ r[8] or '—' }}</td>
+                        <td><small>{{ (r[19] or '')[:10] }}</small></td>
+                        <td>
+                            {% if r[14] == 'pending' %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+                            {% elif r[14] == 'approved' %}
+                                <span class="badge bg-success">Approved</span>
+                            {% else %}
+                                <span class="badge bg-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if r[15] %}<code style="font-size:0.78rem;">{{ r[15] }}</code>{% else %}—{% endif %}
+                        </td>
+                        <td>
+                            <!-- Detail toggle -->
+                            <button class="btn btn-outline-info btn-sm mb-1"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#detail-{{ r[0] }}">
+                                <i class="fas fa-eye"></i>
+                            </button>
+
+                            {% if r[14] == 'pending' %}
+                            <!-- Approve -->
+                            <form method="POST" action="{{ url_for('admin_membership_action', req_id=r[0]) }}"
+                                  class="d-inline" onsubmit="return confirm('Approve membership for {{ r[2] }}?')">
+                                <input type="hidden" name="action" value="approve">
+                                <button type="submit" class="btn btn-success btn-sm mb-1">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            </form>
+                            <!-- Reject -->
+                            <button class="btn btn-danger btn-sm mb-1"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#reject-{{ r[0] }}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <!-- Expandable detail row -->
+                    <tr class="collapse" id="detail-{{ r[0] }}">
+                        <td colspan="9">
+                            <div class="p-3 bg-light rounded">
+                                <div class="row g-2" style="font-size:0.88rem;">
+                                    <div class="col-md-3"><strong>Email:</strong> {{ r[9] or '—' }}</div>
+                                    <div class="col-md-3"><strong>Address:</strong> {{ r[10] or '—' }}</div>
+                                    <div class="col-md-3"><strong>Qualification:</strong> {{ r[11] or '—' }}</div>
+                                    <div class="col-md-3"><strong>Prev. Institution:</strong> {{ r[12] or '—' }}</div>
+                                    <div class="col-md-3"><strong>Subject:</strong> {{ r[7] or '—' }}</div>
+                                    {% if r[15] %}
+                                    <div class="col-md-3"><strong>Membership No:</strong> {{ r[15] }}</div>
+                                    <div class="col-md-3"><strong>Issue Date:</strong> {{ r[16] or '—' }}</div>
+                                    <div class="col-md-3"><strong>Expiry Date:</strong> {{ r[17] or '—' }}</div>
+                                    {% endif %}
+                                    {% if r[18] %}
+                                    <div class="col-12"><strong>Admin Notes:</strong> {{ r[18] }}</div>
+                                    {% endif %}
+                                </div>
+                                {% if r[14] == 'approved' %}
+                                <div class="mt-2">
+                                    <a href="{{ url_for('generate_library_card', student_id=r[1]) }}"
+                                       class="btn btn-sm btn-outline-primary" target="_blank">
+                                        <i class="fas fa-id-card me-1"></i>Download Library Card PDF
+                                    </a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Reject form (collapsible) -->
+                    {% if r[14] == 'pending' %}
+                    <tr class="collapse" id="reject-{{ r[0] }}">
+                        <td colspan="9">
+                            <form method="POST" action="{{ url_for('admin_membership_action', req_id=r[0]) }}"
+                                  class="p-3 bg-light rounded">
+                                <input type="hidden" name="action" value="reject">
+                                <div class="mb-2">
+                                    <label class="form-label fw-semibold" style="font-size:0.85rem;">Rejection Reason (optional)</label>
+                                    <textarea class="form-control form-control-sm" name="admin_notes" rows="2"
+                                              placeholder="Reason for rejection..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-danger btn-sm"
+                                        onclick="return confirm('Reject this membership request?')">
+                                    <i class="fas fa-times me-1"></i>Confirm Rejection
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endif %}
+
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+                <i class="fas fa-inbox fa-3x mb-3 opacity-25"></i>
+                <p>No membership requests found.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

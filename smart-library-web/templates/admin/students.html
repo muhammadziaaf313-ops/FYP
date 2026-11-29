@@ -1,0 +1,1158 @@
+{% extends "base.html" %}
+
+{% block title %}Students Management - Smart Library{% endblock %}
+
+{% block content %}
+<style>
+/* ── Students page responsive fixes (additive only) ── */
+.students-page { overflow-x: hidden; }
+
+/* page title */
+.students-page h2  { font-size: clamp(1.3rem, 3vw, 2rem) !important; }
+.students-page p   { font-size: clamp(0.9rem, 1.2vw, 1rem) !important; }
+
+/* filter row stacks on mobile */
+@media (max-width: 767px) {
+    .students-page .row.mb-4 > [class*="col-md"] {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        margin-bottom: 12px;
+    }
+}
+
+/* table text readable */
+.students-page .table th { font-size: clamp(0.82rem, 1.1vw, 1rem) !important; white-space: nowrap; }
+.students-page .table td { font-size: clamp(0.82rem, 1.1vw, 0.97rem) !important; }
+
+/* student cell — light mode black, dark mode overridden below */
+.student-cell { color: #000000; }
+body.dark-mode .student-cell { color: #e8e8e8 !important; }
+
+/* action buttons wrap instead of overflow */
+.students-page .table td:last-child {
+    white-space: nowrap;
+    min-width: 200px;
+}
+@media (max-width: 576px) {
+    .students-page .table td:last-child {
+        white-space: normal;
+        min-width: unset;
+    }
+    .students-page .table td:last-child .btn {
+        display: inline-block;
+        margin: 2px 1px;
+        padding: 5px 8px !important;
+        font-size: 0.75rem !important;
+    }
+}
+
+/* form label + select readable */
+.students-page .form-label  { font-size: clamp(0.9rem, 1.2vw, 1rem) !important; }
+.students-page .form-select,
+.students-page .form-control { font-size: clamp(0.88rem, 1.1vw, 1rem) !important; }
+
+/* modal responsive */
+@media (max-width: 576px) {
+    .students-page .modal-dialog { margin: 8px; }
+    .student-card-body { padding: 16px !important; }
+    .student-details   { padding: 16px !important; }
+    .student-id-photo  { width: 100px !important; height: 130px !important; }
+    .detail-row .label { font-size: 0.82rem !important; min-width: 100px !important; }
+    .detail-row .value { font-size: 0.82rem !important; }
+    .action-buttons    { flex-wrap: wrap !important; gap: 6px !important; }
+    .action-buttons .btn { font-size: 0.8rem !important; padding: 6px 10px !important; }
+    .card-footer       { flex-direction: column !important; gap: 12px !important; text-align: center; }
+}
+
+/* ── Pagination ──────────────────────────────────────────────── */
+.pg-wrap {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+    padding: 14px 4px 4px;
+    font-family: 'Poppins', sans-serif;
+}
+.pg-info {
+    font-size: 0.82rem; color: #6b7280; font-weight: 500;
+}
+.pg-btns {
+    display: flex; gap: 4px; flex-wrap: wrap;
+}
+.pg-btn {
+    min-width: 34px; height: 34px; padding: 0 8px;
+    border: 1.5px solid rgba(99,102,241,0.22);
+    border-radius: 8px; background: #fff;
+    color: #4338ca; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    font-family: 'Poppins', sans-serif;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.pg-btn:hover:not(:disabled) {
+    background: #eef2ff; box-shadow: 0 2px 8px rgba(99,102,241,0.15);
+}
+.pg-btn--active {
+    background: linear-gradient(135deg,#6366f1,#4f46e5) !important;
+    color: #fff !important; border-color: #6366f1 !important;
+    box-shadow: 0 3px 10px rgba(99,102,241,0.35);
+}
+.pg-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+@media (max-width: 480px) {
+    .pg-wrap { justify-content: center; }
+    .pg-btn  { min-width: 30px; height: 30px; font-size: 0.75rem; }
+}
+</style>
+<div class="container-fluid students-page">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-users"></i> Students Management</h2>
+            <p class="text-muted">View and manage registered students</p>
+        </div>
+    </div>
+
+    <!-- Department Filter and Students Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5><i class="fas fa-list"></i> Registered Students</h5>
+                    <span class="badge bg-primary" id="studentCount">{{ students|length }} Students</span>
+                </div>
+                <div class="card-body">
+                    <!-- Department Filter Section -->
+                    <div class="row mb-4 g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold student-cell" style="font-size: 16px;">Department / Program</label>
+                            <select class="form-select" id="departmentFilter" style="font-size: 15px;">
+                                <option value="all">All Programs</option>
+                                <optgroup label="BS Programs">
+                                    <option value="BS Computer Science">BS Computer Science</option>
+                                    <option value="BS Mathematics">BS Mathematics</option>
+                                    <option value="BS Botany">BS Botany</option>
+                                    <option value="BS Zoology">BS Zoology</option>
+                                    <option value="BS Chemistry">BS Chemistry</option>
+                                    <option value="BS Physics">BS Physics</option>
+                                    <option value="BS Political Science">BS Political Science</option>
+                                    <option value="BS Urdu">BS Urdu</option>
+                                    <option value="BS Economics">BS Economics</option>
+                                    <option value="BS HPE">BS HPE</option>
+                                </optgroup>
+                                <optgroup label="Intermediate Programs">
+                                    <option value="Pre-Medical">Pre-Medical</option>
+                                    <option value="Pre-Engineering">Pre-Engineering</option>
+                                    <option value="ICS">ICS</option>
+                                    <option value="Arts">Arts</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-bold student-cell" style="font-size: 16px;">Semester</label>
+                            <select class="form-select" id="semesterFilter" style="font-size: 15px;">
+                                <option value="">All Semesters</option>
+                                <option value="semester 1">Semester 1</option>
+                                <option value="semester 2">Semester 2</option>
+                                <option value="semester 3">Semester 3</option>
+                                <option value="semester 4">Semester 4</option>
+                                <option value="semester 5">Semester 5</option>
+                                <option value="semester 6">Semester 6</option>
+                                <option value="semester 7">Semester 7</option>
+                                <option value="semester 8">Semester 8</option>
+                                <option value="1st year">1st Year</option>
+                                <option value="2nd year">2nd Year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold student-cell" style="font-size: 16px;">Search Student</label>
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search by ID or Name..." style="font-size: 15px;">
+                        </div>
+                    </div>
+                    
+                    <!-- Students Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead style="background-color: #f8f9fa;">
+                                <tr>
+                                    <th style="color: #fff !important; font-weight: bold; font-size: 16px;">Student ID</th>
+                                    <th style="color: #fff !important; font-weight: bold; font-size: 16px;">Name</th>
+                                    <th style="color: #fff !important; font-weight: bold; font-size: 16px;">Semester</th>
+                                    <th style="color: #fff !important; font-weight: bold; font-size: 16px;">Mobile</th>
+                                    <th style="color: #fff !important; font-weight: bold; font-size: 16px;">Image</th>
+                                    <th style="color: #fff !important; font-weight: bold; font-size: 16px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody">
+                                {% for student in students %}
+                                <tr>
+                                    <td><strong class="student-cell" style="font-size: 15px;">{{ student[4] }}</strong></td>
+                                    <td class="student-cell" style="font-size: 15px;">{{ student[6] or 'N/A' }}</td>
+                                    <td class="student-cell" style="font-size: 15px;">{{ student[7] or 'N/A' }}</td>
+                                    <td class="student-cell" style="font-size: 15px;">{{ student[9] if student|length > 9 and student[9] else 'Not Available' }}</td>
+                                    <td>
+                                        {% if student|length > 8 and student[8] %}
+                                            <img src="{{ url_for('static', filename='uploads/students/' + student[8]) }}" 
+                                                 alt="Student" class="rounded-circle" 
+                                                 style="width: 40px; height: 40px; object-fit: cover; border: 2px solid #007bff;">
+                                        {% else %}
+                                            <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center" 
+                                                 style="width: 40px; height: 40px; color: white; font-size: 12px;">No Img</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-primary" onclick="viewStudent('{{ student[4] }}')">
+                                            <i class="fas fa-eye"></i> View
+                                        </button>
+                                        <button class="btn btn-sm btn-info" onclick="viewStudentHistory('{{ student[4] }}')">
+                                            <i class="fas fa-history"></i> History
+                                        </button>
+                                        <button class="btn btn-sm btn-warning" onclick="editStudent('{{ student[4] }}')">
+                                            <i class="fas fa-edit"></i> Edit
+                                        </button>
+                                        <button class="btn btn-sm btn-danger" onclick="deleteStudent('{{ student[4] }}')">
+                                            <i class="fas fa-trash"></i> Delete
+                                        </button>
+                                        <button class="btn btn-sm btn-secondary" onclick="openPasswordModal('{{ student[4] }}', '{{ student[6] if student[6] else student[4] }}')">
+                                            <i class="fas fa-key"></i> Password
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- Pagination -->
+                    <div id="studentsPagination" class="pg-wrap"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Detail Custom Popup -->
+<div id="studentDetailOverlay" class="custom-modal-overlay" style="display: none;">
+    <div class="custom-modal-dialog">
+        <div class="sid-card">
+            <!-- University Header -->
+            <div class="sid-header">
+                <div class="sid-header-top">
+                    <img src="/static/images/logo.jpg" alt="GPGC Logo" class="sid-logo">
+                    <div class="sid-uni-info">
+                        <h4>GPGC Lakki Marwat</h4>
+                        <p>Government Post Graduate College</p>
+                    </div>
+                    <button type="button" class="sid-close" onclick="closeStudentModal()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="sid-contact">
+                    <span><i class="fas fa-phone"></i> 0969-510562</span>
+                    <span><i class="fas fa-envelope"></i> bsgpgclakki@gmail.com</span>
+                </div>
+            </div>
+
+            <!-- Student ID Card Body -->
+            <div class="sid-body">
+                <div class="row g-3">
+                    <!-- Photo -->
+                    <div class="col-md-4 col-sm-12">
+                        <div class="sid-photo-wrap">
+                            <div class="sid-photo-frame">
+                                <img id="studentImage" src="" alt="Student Photo" class="sid-photo">
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Details -->
+                    <div class="col-md-8 col-sm-12">
+                        <div class="sid-details">
+                            <div class="sid-row">
+                                <span class="sid-lbl">Student ID</span>
+                                <span class="sid-val" id="detailStudentId"></span>
+                            </div>
+                            <div class="sid-row">
+                                <span class="sid-lbl">Full Name</span>
+                                <span class="sid-val" id="detailStudentName"></span>
+                            </div>
+                            <div class="sid-row">
+                                <span class="sid-lbl">Program</span>
+                                <span class="sid-val" id="detailClassSemester"></span>
+                            </div>
+                            <div class="sid-row">
+                                <span class="sid-lbl">Semester / Year</span>
+                                <span class="sid-val" id="detailSemesterYear"></span>
+                            </div>
+                            <div class="sid-row" id="mobileNumberRow" style="display:none;">
+                                <span class="sid-lbl">Mobile</span>
+                                <span class="sid-val" id="detailMobileNumber"></span>
+                            </div>
+                            <div class="sid-row">
+                                <span class="sid-lbl">Books Issued</span>
+                                <span class="sid-val" id="detailBooksBorrowed"></span>
+                            </div>
+                            <div class="sid-row">
+                                <span class="sid-lbl">Library Fine</span>
+                                <span class="sid-val fine-amount" id="detailFine"></span>
+                            </div>
+                            <div class="sid-row">
+                                <span class="sid-lbl">Status</span>
+                                <span id="detailStatus" class="status-badge"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="sid-footer">
+                <small class="sid-footer-note">Official student identification card — keep it safe.</small>
+                <div class="sid-footer-btns">
+                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="downloadLibraryCard()">
+                        <i class="fas fa-id-card"></i> Library Card PDF
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="printCard()">
+                        <i class="fas fa-print"></i> Print
+                    </button>
+                    <button type="button" class="btn btn-outline-success btn-sm" onclick="saveCard()">
+                        <i class="fas fa-download"></i> Save
+                    </button>
+                    <button type="button" class="btn btn-outline-info btn-sm" onclick="shareCard()">
+                        <i class="fas fa-share-alt"></i> Share
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="closeStudentModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student History Modal -->
+<div class="modal fade" id="historyModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-history"></i> Student History</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="historyContent">Loading...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div class="modal fade" id="editStudentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-edit"></i> Edit Student</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editStudentForm">
+                    <div class="mb-3">
+                        <label class="form-label">Student ID</label>
+                        <input type="text" class="form-control" id="editStudentId" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Student Name</label>
+                        <input type="text" class="form-control" id="editStudentName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Class / Program</label>
+                        <input type="text" class="form-control" id="editClassSemester" placeholder="e.g., BS CS - 2023" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="updateStudent()">Update Student</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Set Student Password Modal -->
+<div class="modal fade" id="passwordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-key"></i> Set Student Password</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="passwordForm">
+                    <input type="hidden" id="passwordStudentId">
+                    <div class="mb-3">
+                        <label class="form-label">Student</label>
+                        <input type="text" class="form-control" id="passwordStudentName" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">New Password <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="newPassword" placeholder="Enter new password" required>
+                        <small class="form-text text-muted">Minimum 4 characters. The student will use this to log in.</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="setStudentPassword()">Update Password</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Required libraries for card export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   STUDENT ID CARD POPUP  —  Custom Overlay
+   ═══════════════════════════════════════════════════════════ */
+
+.custom-modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    z-index: 105000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+.custom-modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+.custom-modal-dialog {
+    width: 100%;
+    max-width: 780px;
+    transform: scale(0.95) translateY(10px);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.custom-modal-overlay.active .custom-modal-dialog {
+    transform: scale(1) translateY(0);
+}
+
+/* Card shell: pure white */
+.sid-card {
+    background: #ffffff !important;
+    border-radius: 16px !important;
+    border: none !important;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.35) !important;
+    overflow: hidden !important;
+    max-height: calc(100vh - 40px);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    width: 100%;
+}
+.sid-body {
+    overflow-y: auto;
+    flex: 1 1 auto;
+    background: #f1f5f9 !important;
+    padding: 20px;
+}
+
+/* 4. Header — bright blue, no dark tint */
+.sid-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #1e40af 100%) !important;
+    padding: 18px 22px 14px !important;
+    position: relative;
+    flex-shrink: 0;
+    filter: none !important;
+    opacity: 1 !important;
+}
+.sid-header-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+    padding-right: 44px;
+}
+.sid-logo {
+    width: 52px; height: 52px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 2px solid rgba(255,255,255,0.45);
+    flex-shrink: 0;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    filter: none !important;
+}
+.sid-uni-info h4 {
+    color: #ffffff !important;
+    font-size: 1.1rem !important;
+    font-weight: 800 !important;
+    margin: 0 0 2px 0 !important;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.25) !important;
+    letter-spacing: 0.3px;
+}
+.sid-uni-info p {
+    color: rgba(255,255,255,0.88) !important;
+    font-size: 0.8rem !important;
+    margin: 0 !important;
+    font-weight: 500 !important;
+    text-shadow: none !important;
+}
+.sid-close {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.18);
+    color: #fff;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s, transform 0.15s;
+    z-index: 10;
+    line-height: 1;
+}
+.sid-close:hover { background: rgba(255,255,255,0.32); transform: scale(1.1); }
+.sid-contact { display: flex; gap: 10px; flex-wrap: wrap; }
+.sid-contact span {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.92);
+    background: rgba(255,255,255,0.14);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+    border: 1px solid rgba(255,255,255,0.18);
+}
+
+/* 5. Photo — white frame, clean placeholder */
+.sid-photo-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 4px;
+}
+.sid-photo-frame {
+    background: #ffffff !important;
+    padding: 8px;
+    border-radius: 14px;
+    border: 2px solid #cbd5e1;
+    box-shadow: 0 6px 20px rgba(30,58,138,0.12);
+    display: inline-block;
+    filter: none !important;
+}
+.sid-photo {
+    width: 140px;
+    height: 170px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 2.5px solid #1e3a8a;
+    display: block;
+    background: #e8edf5;   /* light grey fallback — no black box */
+    filter: none !important;
+}
+/* Hide broken-image icon; show grey box instead */
+.sid-photo[src=""],
+.sid-photo:not([src]) {
+    visibility: hidden;
+}
+
+/* 6. Details panel — pure white */
+.sid-details {
+    background: #ffffff !important;
+    border-radius: 14px;
+    padding: 4px 16px 8px;
+    border: 1.5px solid #e2e8f0;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    filter: none !important;
+}
+.sid-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid #f1f5f9;
+    gap: 10px;
+    min-height: 38px;
+}
+.sid-row:last-child { border-bottom: none; }
+.sid-lbl {
+    font-weight: 700;
+    color: #1e3a8a !important;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    min-width: 105px;
+    flex-shrink: 0;
+    font-family: 'Poppins', sans-serif;
+}
+.sid-val {
+    font-weight: 600;
+    color: #1f2937 !important;
+    font-size: 0.88rem;
+    text-align: right;
+    word-break: break-word;
+    font-family: 'Poppins', sans-serif;
+}
+
+/* Fine colours */
+.fine-amount         { color: #dc2626 !important; font-weight: 800 !important; font-size: 0.95rem !important; }
+.fine-amount.no-fine { color: #059669 !important; }
+
+/* Status badges */
+.status-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-family: 'Poppins', sans-serif;
+}
+.status-active { background: linear-gradient(135deg,#059669,#10b981) !important; color:#fff !important; }
+.status-limit  { background: linear-gradient(135deg,#dc2626,#ef4444) !important; color:#fff !important; }
+
+/* 7. Footer — light grey, fully opaque */
+.sid-footer {
+    background: linear-gradient(135deg,#f8fafc,#e8edf4) !important;
+    border-top: 1.5px solid #e2e8f0 !important;
+    padding: 10px 18px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    flex-shrink: 0;
+    filter: none !important;
+    opacity: 1 !important;
+}
+.sid-footer-note {
+    color: #64748b !important;
+    font-style: italic;
+    font-size: 0.72rem;
+    font-family: 'Poppins', sans-serif;
+    text-shadow: none !important;
+}
+.sid-footer-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.sid-footer-btns .btn {
+    font-size: 0.75rem !important;
+    padding: 5px 11px !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+}
+
+/* 8. Responsive */
+@media (max-width: 767px) {
+    .custom-modal-overlay { padding: 10px; }
+    .sid-card { max-height: calc(100vh - 20px); }
+    .sid-photo { width: 110px; height: 140px; }
+    .sid-lbl   { min-width: 85px; font-size: 0.72rem; }
+    .sid-val   { font-size: 0.82rem; }
+    .sid-footer { flex-direction: column; align-items: flex-start !important; }
+    .sid-footer-btns { width: 100%; justify-content: flex-end; }
+}
+@media (max-width: 576px) {
+    .sid-header { padding: 14px 14px 10px !important; }
+    .sid-logo   { width: 42px; height: 42px; }
+    .sid-uni-info h4 { font-size: 0.95rem !important; }
+    .sid-body   { padding: 12px !important; }
+    .sid-row    { flex-direction: column; align-items: flex-start; gap: 2px; min-height: unset; }
+    .sid-val    { text-align: left; }
+    .sid-photo  { width: 100px; height: 125px; }
+}
+</style>
+<script>
+/* Student Data Display Functions */
+function viewStudent(studentId) {
+    fetch(`/api/get_student?student_id=${studentId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const student = data.student;
+                
+                // Populate student information
+                document.getElementById('detailStudentId').textContent = student.student_id || '';
+                document.getElementById('detailStudentName').textContent = student.student_name || '';
+                
+                // Parse class_semester field (format: "BS CS - 2023")
+                const classSemester = student.class_semester;
+                if (classSemester && classSemester.trim()) {
+                    const parts = classSemester.split(' - ');
+                    if (parts.length >= 2) {
+                        document.getElementById('detailClassSemester').textContent = parts[0].trim();
+                        document.getElementById('detailSemesterYear').textContent = parts[1].trim();
+                    } else {
+                        document.getElementById('detailClassSemester').textContent = classSemester;
+                        document.getElementById('detailSemesterYear').textContent = '';
+                    }
+                } else {
+                    document.getElementById('detailClassSemester').textContent = '';
+                    document.getElementById('detailSemesterYear').textContent = '';
+                }
+                
+                // Mobile Number - Show only if exists
+                const mobileNumberRow = document.getElementById('mobileNumberRow');
+                const mobileNumber = student.mobile_number;
+                if (mobileNumber && mobileNumber.trim()) {
+                    document.getElementById('detailMobileNumber').textContent = mobileNumber;
+                    mobileNumberRow.style.display = 'flex';
+                } else {
+                    mobileNumberRow.style.display = 'none';
+                }
+                
+                document.getElementById('detailBooksBorrowed').textContent = `${student.books_borrowed || 0}/3 Books`;
+                
+                // Display fine information
+                const fineElement = document.getElementById('detailFine');
+                const totalFine = student.total_fine || 0;
+                if (totalFine > 0) {
+                    fineElement.textContent = `${totalFine} PKR`;
+                    fineElement.className = 'value fine-amount';
+                } else {
+                    fineElement.textContent = 'No Fine';
+                    fineElement.className = 'value fine-amount no-fine';
+                }
+                
+                // Set status badge
+                const statusElement = document.getElementById('detailStatus');
+                const booksBorrowed = student.books_borrowed || 0;
+                if (booksBorrowed >= 3) {
+                    statusElement.textContent = 'Limit Reached';
+                    statusElement.className = 'status-badge status-limit';
+                } else {
+                    statusElement.textContent = 'Active';
+                    statusElement.className = 'status-badge status-active';
+                }
+                
+                // Set student image
+                const imageElement = document.getElementById('studentImage');
+                if (student.student_image) {
+                    imageElement.src = `/static/uploads/students/${student.student_image}`;
+                    imageElement.style.background = '#e8edf5';
+                } else {
+                    // Clean light-grey placeholder — no black box
+                    imageElement.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='170' viewBox='0 0 140 170'%3E%3Crect width='140' height='170' fill='%23e8edf5'/%3E%3Ccircle cx='70' cy='58' r='28' fill='%23b0bec5'/%3E%3Cellipse cx='70' cy='130' rx='42' ry='30' fill='%23b0bec5'/%3E%3Ctext x='70' y='162' font-family='Poppins,sans-serif' font-size='11' fill='%2390a4ae' text-anchor='middle'%3ENo Photo%3C/text%3E%3C/svg%3E";
+                    imageElement.style.background = '#e8edf5';
+                }
+                
+                const overlay = document.getElementById('studentDetailOverlay');
+                overlay.style.display = 'flex';
+                // Trigger reflow for animation
+                void overlay.offsetWidth;
+                overlay.classList.add('active');
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error fetching student details');
+        });
+}
+
+function closeStudentModal() {
+    const overlay = document.getElementById('studentDetailOverlay');
+    overlay.classList.remove('active');
+    setTimeout(() => {
+        overlay.style.display = 'none';
+    }, 300);
+}
+
+function downloadLibraryCard() {
+    const studentId = document.getElementById('detailStudentId').textContent;
+    if (studentId) {
+        window.open('/api/generate_library_card/' + encodeURIComponent(studentId), '_blank');
+    }
+}
+
+/* Print Card Function */
+function printCard() {
+    const printContent = document.querySelector('.sid-card').cloneNode(true);
+    const actionButtons = printContent.querySelector('.sid-footer-btns');
+    if (actionButtons) actionButtons.remove();
+    
+    const printWindow = window.open('', '', 'width=800,height=600');
+    printWindow.document.write(`
+        <html><head><title>Student ID Card</title>
+        <style>
+            * { margin:0; padding:0; box-sizing:border-box; }
+            body { font-family:'Poppins',sans-serif; padding:20px; }
+            .sid-card { border-radius:18px; overflow:hidden; border:2px solid #e2e8f0; }
+            .sid-header { background:linear-gradient(135deg,#1e3a8a,#3b82f6,#1e40af); padding:20px 24px 16px; }
+            .sid-header-top { display:flex; align-items:center; gap:14px; margin-bottom:14px; }
+            .sid-logo { width:56px; height:56px; border-radius:10px; object-fit:cover; border:2px solid rgba(255,255,255,0.4); }
+            .sid-uni-info h4 { color:#fff; font-size:1.15rem; font-weight:800; margin:0; }
+            .sid-uni-info p  { color:rgba(255,255,255,0.88); font-size:0.82rem; margin:0; }
+            .sid-contact { display:flex; gap:16px; flex-wrap:wrap; }
+            .sid-contact span { font-size:0.8rem; color:rgba(255,255,255,0.9); background:rgba(255,255,255,0.12); padding:5px 10px; border-radius:6px; }
+            .sid-body { background:linear-gradient(135deg,#f8fafc,#eef2f7); padding:20px; }
+            .row { display:flex; gap:16px; }
+            .col-md-4 { flex:0 0 33%; }
+            .col-md-8 { flex:1; }
+            .sid-photo-frame { display:inline-block; background:#fff; padding:10px; border-radius:14px; border:2px solid #e2e8f0; }
+            .sid-photo { width:130px; height:160px; object-fit:cover; border-radius:10px; border:2px solid #1e3a8a; display:block; }
+            .sid-details { background:#fff; border-radius:14px; padding:6px 16px; border:1.5px solid #e2e8f0; }
+            .sid-row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f1f5f9; }
+            .sid-row:last-child { border-bottom:none; }
+            .sid-lbl { font-weight:700; color:#1e3a8a; font-size:0.82rem; text-transform:uppercase; min-width:110px; }
+            .sid-val { font-weight:600; color:#1f2937; font-size:0.9rem; text-align:right; }
+            .fine-amount { color:#dc2626; font-weight:800; }
+            .fine-amount.no-fine { color:#059669; }
+            .status-badge { padding:4px 12px; border-radius:20px; font-weight:700; font-size:0.75rem; text-transform:uppercase; color:#fff; }
+            .status-active { background:linear-gradient(135deg,#059669,#10b981); }
+            .status-limit  { background:linear-gradient(135deg,#dc2626,#ef4444); }
+            .sid-footer { background:linear-gradient(135deg,#f8fafc,#e8edf4); border-top:1.5px solid #e2e8f0; padding:12px 20px; }
+            .sid-close, .sid-footer-btns { display:none; }
+        </style></head>
+        <body>${printContent.outerHTML}</body></html>
+    `);
+    printWindow.document.close();
+    printWindow.focus();
+    setTimeout(() => { printWindow.print(); printWindow.close(); }, 250);
+}
+
+/* Save Card Function */
+function saveCard() {
+    const choice = confirm('Click OK to save as IMAGE (PNG)\nClick Cancel to save as PDF');
+    const studentId = document.getElementById('detailStudentId').textContent;
+    
+    if (choice) {
+        captureCardAsImage(studentId);
+    } else {
+        captureCardAsPDF(studentId);
+    }
+}
+
+function captureCardAsImage(studentId) {
+    const card = document.querySelector('.sid-card');
+    const buttons = card.querySelector('.sid-footer-btns');
+    if (buttons) buttons.style.display = 'none';
+    if (typeof html2canvas !== 'undefined') {
+        html2canvas(card, { scale: 2, backgroundColor: '#ffffff', logging: false }).then(canvas => {
+            canvas.toBlob(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `student_${studentId}_profile.png`;
+                a.click();
+                URL.revokeObjectURL(url);
+                if (buttons) buttons.style.display = 'flex';
+            });
+        });
+    } else {
+        alert('Image export library not loaded. Please refresh the page.');
+        if (buttons) buttons.style.display = 'flex';
+    }
+}
+
+function captureCardAsPDF(studentId) {
+    const card = document.querySelector('.sid-card');
+    const buttons = card.querySelector('.sid-footer-btns');
+    if (buttons) buttons.style.display = 'none';
+    if (typeof html2canvas !== 'undefined' && typeof jspdf !== 'undefined') {
+        html2canvas(card, { scale: 2, backgroundColor: '#ffffff', logging: false }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            const imgWidth = 190;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+            pdf.save(`student_${studentId}_profile.pdf`);
+            if (buttons) buttons.style.display = 'flex';
+        });
+    } else {
+        alert('PDF export library not loaded. Please refresh the page.');
+        if (buttons) buttons.style.display = 'flex';
+    }
+}
+
+function shareCard() {
+    const studentId = document.getElementById('detailStudentId').textContent;
+    const card = document.querySelector('.sid-card');
+    const buttons = card.querySelector('.sid-footer-btns');
+    if (buttons) buttons.style.display = 'none';
+    if (typeof html2canvas !== 'undefined') {
+        html2canvas(card, { scale: 2, backgroundColor: '#ffffff', logging: false }).then(canvas => {
+            canvas.toBlob(blob => {
+                const file = new File([blob], `student_${studentId}_profile.png`, { type: 'image/png' });
+                if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    navigator.share({ files: [file], title: 'Student ID Card' })
+                        .then(() => { if (buttons) buttons.style.display = 'flex'; })
+                        .catch(() => { downloadFile(blob, studentId); if (buttons) buttons.style.display = 'flex'; });
+                } else {
+                    downloadFile(blob, studentId);
+                    if (buttons) buttons.style.display = 'flex';
+                }
+            });
+        });
+    } else {
+        alert('Share feature requires image library. Please refresh the page.');
+        if (buttons) buttons.style.display = 'flex';
+    }
+}
+
+/* Download File Helper */
+function downloadFile(blob, studentId) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `student_${studentId}_profile.png`;
+    a.click();
+    URL.revokeObjectURL(url);
+    alert('Card downloaded. You can now share it manually.');
+}
+function viewStudentHistory(studentId) {
+    const modal = new bootstrap.Modal(document.getElementById('historyModal'));
+    modal.show();
+    
+    // This would fetch student history via API
+    document.getElementById('historyContent').innerHTML = `
+        <p><strong>Student ID:</strong> ${studentId}</p>
+        <p>History functionality will be implemented with API endpoints.</p>
+    `;
+}
+
+function editStudent(studentId) {
+    // Fetch student data
+    fetch(`/api/get_student?student_id=${studentId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('editStudentId').value = data.student.student_id;
+                document.getElementById('editStudentName').value = data.student.student_name || '';
+                document.getElementById('editClassSemester').value = data.student.class_semester || '';
+                
+                const modal = new bootstrap.Modal(document.getElementById('editStudentModal'));
+                modal.show();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error fetching student data');
+        });
+}
+
+function updateStudent() {
+    const studentId = document.getElementById('editStudentId').value;
+    const studentName = document.getElementById('editStudentName').value;
+    const classSemester = document.getElementById('editClassSemester').value;
+    
+    if (!studentName || !classSemester) {
+        alert('Please fill in all required fields');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('student_id', studentId);
+    formData.append('student_name', studentName);
+    formData.append('class_semester', classSemester);
+    
+    fetch('/api/update_student', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error updating student');
+    });
+}
+
+function deleteStudent(studentId) {
+    if (confirm(`Are you sure you want to delete student ${studentId}? This action cannot be undone.`)) {
+        const formData = new FormData();
+        formData.append('student_id', studentId);
+        
+        fetch('/api/delete_student', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error deleting student');
+        });
+    }
+}
+
+function openPasswordModal(studentId, studentName) {
+    document.getElementById('passwordStudentId').value = studentId;
+    document.getElementById('passwordStudentName').value = studentName;
+    document.getElementById('newPassword').value = '';
+    const modal = new bootstrap.Modal(document.getElementById('passwordModal'));
+    modal.show();
+}
+
+function setStudentPassword() {
+    const studentId = document.getElementById('passwordStudentId').value;
+    const password = document.getElementById('newPassword').value;
+    
+    if (!password || password.length < 4) {
+        alert('Password must be at least 4 characters.');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('student_id', studentId);
+    formData.append('password', password);
+    
+    fetch('/api/set_student_password', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            const modal = bootstrap.Modal.getInstance(document.getElementById('passwordModal'));
+            modal.hide();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error setting password');
+    });
+}
+
+// ── Pagination + Filter Engine ──────────────────────────────────────
+const PAGE_SIZE = 15;
+let currentPage = 1;
+let filteredRows = [];
+
+function getAllRows() {
+    return Array.from(document.getElementById('studentsTableBody').getElementsByTagName('tr'));
+}
+
+function matchesFilters(row) {
+    const dept   = document.getElementById('departmentFilter').value.toLowerCase();
+    const search = document.getElementById('searchInput').value.toLowerCase().trim();
+    const sem    = document.getElementById('semesterFilter').value.toLowerCase().trim();
+
+    const id       = row.cells[0].textContent.toLowerCase();
+    const name     = row.cells[1].textContent.toLowerCase();
+    const semester = row.cells[2].textContent.toLowerCase();
+
+    const deptMatch = dept === 'all' || semester.includes(dept);
+    const semMatch  = sem  === ''    || semester.includes(sem);
+    const srchMatch = search === ''  || id.includes(search) || name.includes(search) || semester.includes(search);
+
+    return deptMatch && semMatch && srchMatch;
+}
+
+function applyFiltersAndPaginate(resetPage) {
+    if (resetPage) currentPage = 1;
+    const allRows = getAllRows();
+    filteredRows  = allRows.filter(matchesFilters);
+
+    const totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+    currentPage = Math.min(currentPage, totalPages);
+
+    const start = (currentPage - 1) * PAGE_SIZE;
+    const end   = start + PAGE_SIZE;
+
+    allRows.forEach(r => r.style.display = 'none');
+    filteredRows.forEach((r, i) => {
+        r.style.display = (i >= start && i < end) ? '' : 'none';
+    });
+
+    document.getElementById('studentCount').textContent = `${filteredRows.length} Students`;
+    renderPagination(totalPages);
+}
+
+function renderPagination(totalPages) {
+    const wrap = document.getElementById('studentsPagination');
+    if (!wrap) return;
+    if (totalPages <= 1) { wrap.innerHTML = ''; return; }
+
+    const start = (currentPage - 1) * PAGE_SIZE + 1;
+    const end   = Math.min(currentPage * PAGE_SIZE, filteredRows.length);
+
+    let html = `<div class="pg-info">Showing ${start}–${end} of ${filteredRows.length}</div><div class="pg-btns">`;
+    html += `<button class="pg-btn" onclick="goPage(1)" ${currentPage===1?'disabled':''}><i class="fas fa-angle-double-left"></i></button>`;
+    html += `<button class="pg-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}><i class="fas fa-angle-left"></i></button>`;
+
+    // window of up to 5 page numbers
+    let lo = Math.max(1, currentPage - 2);
+    let hi = Math.min(totalPages, lo + 4);
+    lo = Math.max(1, hi - 4);
+    for (let p = lo; p <= hi; p++) {
+        html += `<button class="pg-btn ${p===currentPage?'pg-btn--active':''}" onclick="goPage(${p})">${p}</button>`;
+    }
+
+    html += `<button class="pg-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}><i class="fas fa-angle-right"></i></button>`;
+    html += `<button class="pg-btn" onclick="goPage(${totalPages})" ${currentPage===totalPages?'disabled':''}><i class="fas fa-angle-double-right"></i></button>`;
+    html += '</div>';
+    wrap.innerHTML = html;
+}
+
+function goPage(p) {
+    currentPage = p;
+    applyFiltersAndPaginate(false);
+    document.getElementById('studentsTableBody').closest('.table-responsive').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+// Alias kept for backward compat
+function filterStudents() { applyFiltersAndPaginate(true); }
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('departmentFilter').addEventListener('change', () => applyFiltersAndPaginate(true));
+    document.getElementById('semesterFilter').addEventListener('change',   () => applyFiltersAndPaginate(true));
+    document.getElementById('searchInput').addEventListener('input',        () => applyFiltersAndPaginate(true));
+    applyFiltersAndPaginate(true);
+
+    // Dark mode live fix — inline style="color:#000 !important" on td/strong
+    // cannot be overridden by external CSS; injecting a <style> block beats them
+    function applyStudentsDarkFix() {
+        const isDark = document.body.classList.contains('dark-mode');
+        const styleId = 'students-dark-fix';
+        let el = document.getElementById(styleId);
+        if (isDark) {
+            if (!el) {
+                el = document.createElement('style');
+                el.id = styleId;
+                document.head.appendChild(el);
+            }
+            el.textContent = `
+                .students-page .table td,
+                .students-page .table td strong,
+                .students-page .table td span { color: #e8e8e8 !important; }
+                .students-page .form-label { color: #c8c8c8 !important; }
+                .pg-btn { background: #1e1e1e !important; color: #74b9ff !important; border-color: #404040 !important; }
+                .pg-btn:hover:not(:disabled) { background: #252525 !important; }
+                .pg-btn--active { background: linear-gradient(135deg,#4f46e5,#6366f1) !important; color: #fff !important; border-color: #6366f1 !important; }
+                .pg-info { color: #a8a8a8 !important; }
+            `;
+        } else if (el) {
+            el.textContent = '';
+        }
+    }
+    applyStudentsDarkFix();
+    const toggle = document.getElementById('darkModeToggle');
+    if (toggle) toggle.addEventListener('click', function() {
+        setTimeout(applyStudentsDarkFix, 10);
+    });
+});
+</script>
+{% endblock %}

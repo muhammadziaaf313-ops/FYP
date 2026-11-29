@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero-section text-center py-5 mb-5">
+    <div class="container">
+        <h1 class="display-4 mb-4 fade-in">Welcome to Smart Library System</h1>
+        <p class="lead mb-4 fade-in">Your digital gateway to knowledge and learning</p>
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card shadow-lg slide-up">
+                    <div class="card-body p-4">
+                        <h3 class="card-title mb-4">Get Started</h3>
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">
+                                <i class="fas fa-sign-in-alt"></i> Login
+                            </a>
+                            <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-lg">
+                                <i class="fas fa-user-plus"></i> Register as Student
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-books fa-3x text-primary mb-3"></i>
+                    <h5>Vast Collection</h5>
+                    <p>Access thousands of books across various subjects and genres</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-clock fa-3x text-success mb-3"></i>
+                    <h5>Easy Management</h5>
+                    <p>Simple book borrowing and return system with automated tracking</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center">
+                    <i class="fas fa-search fa-3x text-info mb-3"></i>
+                    <h5>Smart Search</h5>
+                    <p>Find books quickly with our advanced search functionality</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

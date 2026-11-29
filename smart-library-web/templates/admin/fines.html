@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Fines Management - Smart Library{% endblock %}
+
+{% block content %}
+<style>
+/* ── Fines page responsive fixes (additive only) ── */
+.fines-page { overflow-x: hidden; }
+
+/* page title */
+.fines-page h2 { font-size: clamp(1.3rem, 3vw, 2rem) !important; }
+.fines-page p  { font-size: clamp(0.9rem, 1.2vw, 1rem) !important; }
+
+/* stats cards: 1 row on desktop, stack on mobile */
+@media (max-width: 767px) {
+    .fines-page .row.mb-4 > .col-md-4 {
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+        margin-bottom: 14px;
+    }
+}
+
+/* stats card text */
+.fines-page .stats-card h3 { font-size: clamp(1.4rem, 3vw, 2.2rem) !important; }
+.fines-page .stats-card p  { font-size: clamp(0.88rem, 1.2vw, 1rem) !important; }
+
+/* table text */
+.fines-page .table th {
+    font-size: clamp(0.78rem, 1vw, 0.95rem) !important;
+    white-space: nowrap;
+    padding: 12px 10px !important;
+}
+.fines-page .table td {
+    font-size: clamp(0.78rem, 1vw, 0.93rem) !important;
+    padding: 12px 10px !important;
+    vertical-align: middle;
+}
+
+/* fine amount stands out */
+.fines-page .table td strong.text-danger {
+    font-size: clamp(0.88rem, 1.1vw, 1rem) !important;
+    white-space: nowrap;
+}
+
+/* badges readable */
+.fines-page .badge {
+    font-size: clamp(0.72rem, 0.9vw, 0.85rem) !important;
+    padding: 5px 10px !important;
+}
+
+/* card header */
+.fines-page .card-header h5 {
+    font-size: clamp(1rem, 1.5vw, 1.2rem) !important;
+}
+</style>
+<div class="container-fluid fines-page">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-money-bill"></i> Fines Management</h2>
+            <p class="text-muted">Track and manage late return fines</p>
+        </div>
+    </div>
+
+    <!-- Fines Summary -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card stats-card">
+                <div class="card-body text-center">
+                    <h3>{{ total_fines }} PKR</h3>
+                    <p><i class="fas fa-money-bill"></i> Total Fines</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card warning">
+                <div class="card-body text-center">
+                    <h3>{{ fines|length }}</h3>
+                    <p><i class="fas fa-exclamation-triangle"></i> Late Returns</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card stats-card info">
+                <div class="card-body text-center">
+                    <h3>100 PKR</h3>
+                    <p><i class="fas fa-calendar"></i> Per Day Fine</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fines Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-list"></i> Fine Records</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Transaction ID</th>
+                                    <th>Book Title</th>
+                                    <th>Student ID</th>
+                                    <th>Student Name</th>
+                                    <th>Class/Semester</th>
+                                    <th>Subject</th>
+                                    <th>Due Date</th>
+                                    <th>Return Date</th>
+                                    <th>Days Late</th>
+                                    <th>Fine Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for fine in fines %}
+                                {% set fine_amount = (fine[9] | int) if fine[9] else 0 %}
+                                <tr>
+                                    <td>{{ fine[0] }}</td>
+                                    <td>{{ fine[11] if fine|length > 11 else 'N/A' }}</td>
+                                    <td><strong>{{ fine[2] }}</strong></td>
+                                    <td>
+                                        {% if fine[3] %}{{ fine[3] }}{% else %}<span class="text-muted">-</span>{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if fine[4] %}<span class="badge bg-secondary">{{ fine[4] }}</span>{% else %}<span class="text-muted">-</span>{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if fine[5] %}<span class="badge bg-info">{{ fine[5] }}</span>{% else %}<span class="text-muted">-</span>{% endif %}
+                                    </td>
+                                    <td>{{ fine[7] or '-' }}</td>
+                                    <td>{{ fine[8] or '-' }}</td>
+                                    <td>
+                                        <span class="badge bg-warning text-dark">
+                                            {{ (fine_amount // 100) }} days
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <strong class="text-danger">{{ fine_amount }} PKR</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success">Returned</span>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="11" class="text-center text-muted py-4">No fine records found.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,608 @@
+{% extends "base.html" %}
+{% block title %}My Notifications - Smart Library{% endblock %}
+
+{% block content %}
+<style>
+/* ── Inbox Page Scoped Styles ─────────────────────────────────────── */
+.inbox-wrapper { max-width: 860px; margin: 0 auto; }
+
+/* Top bar */
+.inbox-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 28px;
+}
+.inbox-title {
+    font-size: 2.1rem !important;
+    font-weight: 700;
+    color: #fff !important;
+    text-shadow: 0 2px 8px rgba(0,0,0,.5);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+.inbox-title .bell-wrap {
+    position: relative;
+    display: inline-flex;
+}
+.inbox-title .bell-count {
+    position: absolute;
+    top: -8px;
+    right: -10px;
+    background: #e74c3c;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 5px;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(231,76,60,.5);
+    animation: bellPulse 2s infinite;
+    font-size: 13px;
+}
+@keyframes bellPulse {
+    0%,100% { transform: scale(1); }
+    50%      { transform: scale(1.15); }
+}
+
+/* Search + filter bar */
+.inbox-search-bar {
+    background: rgba(255,255,255,.97);
+    border-radius: 18px;
+    padding: 18px 22px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.10);
+    margin-bottom: 18px;
+}
+.inbox-search-bar .input-group-text {
+    background: #fff;
+    border-right: none;
+    border-radius: 12px 0 0 12px;
+    color: #888;
+}
+.inbox-search-bar .form-control {
+    border-left: none;
+    border-radius: 0 12px 12px 0;
+    padding: 11px 16px;
+    font-size: 1.05rem !important;
+    color: #000 !important;
+}
+.inbox-search-bar .form-select {
+    border-radius: 12px;
+    font-size: 1.05rem !important;
+    color: #000 !important;
+    padding: 11px 16px;
+}
+
+/* Filter tabs */
+.filter-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+.filter-tab {
+    padding: 9px 22px;
+    border-radius: 30px;
+    font-size: 1rem !important;
+    font-weight: 600;
+    text-decoration: none;
+    border: 2px solid transparent;
+    transition: all .25s ease;
+    letter-spacing: .3px;
+}
+.filter-tab.active {
+    background: linear-gradient(135deg,#6f42c1,#3498db);
+    color: #fff !important;
+    box-shadow: 0 4px 14px rgba(111,66,193,.35);
+}
+.filter-tab:not(.active) {
+    background: rgba(255,255,255,.85);
+    color: #555 !important;
+    border-color: rgba(0,0,0,.1);
+}
+.filter-tab:not(.active):hover {
+    background: #fff;
+    color: #333 !important;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,.1);
+}
+
+/* Message card */
+.msg-card {
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 4px 18px rgba(0,0,0,.08);
+    margin-bottom: 14px;
+    border: 1.5px solid rgba(0,0,0,.06);
+    transition: transform .25s ease, box-shadow .25s ease;
+    overflow: hidden;
+    position: relative;
+}
+.msg-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 30px rgba(0,0,0,.13);
+}
+.msg-card.unread {
+    border-left: 5px solid #3498db;
+    background: linear-gradient(135deg, #f0f7ff 0%, #ffffff 60%);
+}
+.msg-card.unread .msg-text {
+    font-weight: 700;
+    color: #1a1a2e !important;
+}
+.msg-card.read .msg-text {
+    font-weight: 400;
+    color: #444 !important;
+}
+
+/* Card inner layout */
+.msg-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 18px 20px;
+}
+.msg-icon-wrap {
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    margin-top: 2px;
+}
+.msg-icon-wrap.unread-icon {
+    background: linear-gradient(135deg,#6f42c1,#3498db);
+    box-shadow: 0 4px 12px rgba(111,66,193,.3);
+}
+.msg-icon-wrap.read-icon {
+    background: #e9ecef;
+}
+
+.msg-body-wrap { flex: 1; min-width: 0; }
+
+.msg-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+.msg-label {
+    font-size: 1rem !important;
+    font-weight: 700;
+    color: #6f42c1 !important;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+}
+.msg-date {
+    font-size: 0.95rem !important;
+    color: #888 !important;
+    white-space: nowrap;
+}
+.msg-text {
+    font-size: 1.1rem !important;
+    line-height: 1.55;
+    margin: 0 0 10px;
+    word-break: break-word;
+}
+.msg-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* Status badge */
+.status-badge {
+    font-size: 0.9rem !important;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 20px;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+}
+.status-badge.unread { background: #dbeafe; color: #1d4ed8; }
+.status-badge.read   { background: #f1f3f5; color: #6c757d; }
+
+/* Action buttons */
+.btn-mark-read {
+    font-size: 0.95rem !important;
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1.5px solid #3498db;
+    color: #3498db !important;
+    background: transparent;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s ease;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.btn-mark-read:hover {
+    background: #3498db;
+    color: #fff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(52,152,219,.3);
+}
+.btn-delete {
+    font-size: 0.95rem !important;
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1.5px solid #e74c3c;
+    color: #e74c3c !important;
+    background: transparent;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .2s ease;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.btn-delete:hover {
+    background: #e74c3c;
+    color: #fff !important;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(231,76,60,.3);
+}
+
+/* Mark all read button */
+.btn-mark-all {
+    background: rgba(255,255,255,.15);
+    border: 1.5px solid rgba(255,255,255,.6);
+    color: #fff !important;
+    border-radius: 30px;
+    padding: 10px 26px;
+    font-size: 1rem !important;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .25s ease;
+    text-transform: none;
+    letter-spacing: 0;
+    backdrop-filter: blur(6px);
+}
+.btn-mark-all:hover {
+    background: rgba(255,255,255,.25);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(0,0,0,.15);
+}
+
+/* Empty state */
+.empty-state {
+    background: rgba(255,255,255,.97);
+    border-radius: 22px;
+    padding: 60px 30px;
+    text-align: center;
+    box-shadow: 0 6px 24px rgba(0,0,0,.08);
+}
+.empty-state .empty-icon { font-size: 5rem; line-height: 1; margin-bottom: 18px; }
+.empty-state h4 { color: #000 !important; font-size: 1.7rem !important; margin-bottom: 8px; }
+.empty-state p  { color: #666 !important; font-size: 1.05rem !important; }
+
+/* Pagination */
+.inbox-pagination .page-link {
+    border-radius: 10px;
+    margin: 0 3px;
+    border: 1.5px solid rgba(0,0,0,.1);
+    color: #3498db !important;
+    font-weight: 600;
+    font-size: 1rem !important;
+    padding: 9px 16px;
+    background: rgba(255,255,255,.9);
+    transition: all .2s ease;
+}
+.inbox-pagination .page-item.active .page-link {
+    background: linear-gradient(135deg,#6f42c1,#3498db);
+    border-color: transparent;
+    color: #fff !important;
+    box-shadow: 0 4px 12px rgba(111,66,193,.3);
+}
+.inbox-pagination .page-link:hover {
+    background: #3498db;
+    color: #fff !important;
+    transform: translateY(-2px);
+}
+
+/* Slide-out animation */
+.msg-card.removing {
+    animation: slideOut .3s ease forwards;
+}
+@keyframes slideOut {
+    to { opacity: 0; transform: translateX(40px); max-height: 0; margin: 0; padding: 0; }
+}
+
+/* Responsive */
+@media (max-width: 576px) {
+    .msg-inner { padding: 14px 14px; gap: 12px; }
+    .msg-icon-wrap { width: 38px; height: 38px; font-size: 17px; }
+    .msg-text { font-size: 1rem !important; }
+    .inbox-title { font-size: 1.6rem !important; }
+    .filter-tab { padding: 7px 16px; font-size: 0.9rem !important; }
+}
+</style>
+
+<div class="inbox-wrapper">
+
+    <!-- ── Top Bar ─────────────────────────────────────────────────── -->
+    <div class="inbox-topbar">
+        <h2 class="inbox-title">
+            <span class="bell-wrap">
+                🔔
+                {% if unread_count > 0 %}
+                <span class="bell-count">{{ unread_count }}</span>
+                {% endif %}
+            </span>
+            Notifications
+        </h2>
+        {% if messages %}
+        <button class="btn-mark-all" id="markAllBtn">
+            <i class="fas fa-check-double"></i> Mark All as Read
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- ── Search & Filter Bar ────────────────────────────────────── -->
+    <div class="inbox-search-bar">
+        <form method="GET" action="{{ url_for('student_notifications') }}" class="row g-2 align-items-center">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="text" class="form-control" name="search" value="{{ search }}"
+                           placeholder="Search notifications...">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <select class="form-select" name="filter">
+                    <option value="all"    {% if filter_status == 'all'    %}selected{% endif %}>All Messages</option>
+                    <option value="unread" {% if filter_status == 'unread' %}selected{% endif %}>Unread Only</option>
+                    <option value="read"   {% if filter_status == 'read'   %}selected{% endif %}>Read Only</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100" style="padding:11px;font-size:1.05rem !important;">
+                    <i class="fas fa-filter"></i> Apply
+                </button>
+                <a href="{{ url_for('student_notifications') }}" class="btn btn-secondary w-100" style="padding:11px;font-size:1.05rem !important;">
+                    <i class="fas fa-times"></i> Clear
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- ── Filter Tabs ────────────────────────────────────────────── -->
+    <div class="filter-tabs">
+        <a href="{{ url_for('student_notifications', filter='all', search=search) }}"
+           class="filter-tab {% if filter_status == 'all' %}active{% endif %}">
+            📋 All
+        </a>
+        <a href="{{ url_for('student_notifications', filter='unread', search=search) }}"
+           class="filter-tab {% if filter_status == 'unread' %}active{% endif %}">
+            📩 Unread
+        </a>
+        <a href="{{ url_for('student_notifications', filter='read', search=search) }}"
+           class="filter-tab {% if filter_status == 'read' %}active{% endif %}">
+            📖 Read
+        </a>
+    </div>
+
+    <!-- ── Message Cards ──────────────────────────────────────────── -->
+    {% if messages %}
+    <div id="msgList">
+        {% for msg in messages %}
+        <div class="msg-card {{ msg[2] }}" id="msgCard{{ msg[0] }}">
+            <div class="msg-inner">
+
+                <!-- Icon -->
+                <div class="msg-icon-wrap {% if msg[2] == 'unread' %}unread-icon{% else %}read-icon{% endif %}">
+                    {% if msg[2] == 'unread' %}📩{% else %}📖{% endif %}
+                </div>
+
+                <!-- Body -->
+                <div class="msg-body-wrap">
+                    <div class="msg-meta">
+                        <span class="msg-label">
+                            {% if msg[2] == 'unread' %}🔔 New Message{% else %}Library Message{% endif %}
+                        </span>
+                        <span class="msg-date">
+                            <i class="fas fa-clock" style="font-size:11px;"></i>
+                            {{ msg[3] }}
+                        </span>
+                    </div>
+
+                    <p class="msg-text">{{ msg[1] }}</p>
+
+                    <div class="msg-footer">
+                        <span class="status-badge {{ msg[2] }}">
+                            {% if msg[2] == 'unread' %}● Unread{% else %}✓ Read{% endif %}
+                        </span>
+
+                        {% if msg[2] == 'unread' and msg[4] == 'old' %}
+                        <button class="btn-mark-read" onclick="readMsg({{ msg[0] }}, this)">
+                            <i class="fas fa-check"></i> Mark as Read
+                        </button>
+                        {% endif %}
+
+                        {% if msg[4] == 'old' %}
+                        <button class="btn-delete" onclick="delMsg({{ msg[0] }})">
+                            🗑 Delete
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ── Pagination ─────────────────────────────────────────────── -->
+    {% if total_pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center inbox-pagination">
+            <li class="page-item {% if page == 1 %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('student_notifications', page=page-1, filter=filter_status, search=search) }}">
+                    <i class="fas fa-chevron-left"></i> Prev
+                </a>
+            </li>
+            {% for p in range(1, total_pages + 1) %}
+            <li class="page-item {% if p == page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('student_notifications', page=p, filter=filter_status, search=search) }}">{{ p }}</a>
+            </li>
+            {% endfor %}
+            <li class="page-item {% if page == total_pages %}disabled{% endif %}">
+                <a class="page-link" href="{{ url_for('student_notifications', page=page+1, filter=filter_status, search=search) }}">
+                    Next <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <!-- ── Empty State ────────────────────────────────────────────── -->
+    <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h4>No Notifications Yet</h4>
+        <p>
+            {% if filter_status != 'all' or search %}
+                No messages match your current filter or search. Try clearing them.
+            {% else %}
+                You're all caught up! New messages from the library will appear here.
+            {% endif %}
+        </p>
+        {% if filter_status != 'all' or search %}
+        <a href="{{ url_for('student_notifications') }}" class="btn btn-primary mt-3" style="font-size:1.05rem !important;padding:11px 26px;">
+            <i class="fas fa-inbox"></i> View All
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* ── Mark single message as read ─────────────────────────────────── */
+function readMsg(id, btn) {
+    const card = document.getElementById('msgCard' + id);
+    if (!card) return;
+
+    const fd = new FormData();
+    fd.append('message_id', id);
+    fetch('/api/mark_message_read', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+
+            // Swap card class
+            card.classList.remove('unread');
+            card.classList.add('read');
+
+            // Swap icon
+            const iconWrap = card.querySelector('.msg-icon-wrap');
+            if (iconWrap) {
+                iconWrap.className = 'msg-icon-wrap read-icon';
+                iconWrap.textContent = '📖';
+            }
+
+            // Swap label
+            const label = card.querySelector('.msg-label');
+            if (label) label.textContent = 'Library Message';
+
+            // Swap status badge
+            const badge = card.querySelector('.status-badge');
+            if (badge) {
+                badge.className = 'status-badge read';
+                badge.textContent = '✓ Read';
+            }
+
+            // Remove mark-as-read button
+            if (btn) btn.remove();
+
+            // Decrement bell badges
+            ['headerUnreadBadge', 'sidebarUnreadBadge'].forEach(bid => {
+                const el = document.getElementById(bid);
+                if (!el) return;
+                let c = parseInt(el.textContent || '0') - 1;
+                if (c <= 0) el.style.display = 'none';
+                else el.textContent = c;
+            });
+
+            // Decrement page-level bell count
+            const bellCount = document.querySelector('.bell-count');
+            if (bellCount) {
+                let c = parseInt(bellCount.textContent || '0') - 1;
+                if (c <= 0) bellCount.style.display = 'none';
+                else bellCount.textContent = c;
+            }
+        });
+}
+
+/* ── Delete message ──────────────────────────────────────────────── */
+function delMsg(id) {
+    if (!confirm('Delete this notification?')) return;
+    const fd = new FormData();
+    fd.append('message_id', id);
+    fetch('/api/delete_message', { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (!data.success) return;
+            const card = document.getElementById('msgCard' + id);
+            if (!card) return;
+            card.classList.add('removing');
+            setTimeout(() => card.remove(), 320);
+        });
+}
+
+/* ── Mark all as read ────────────────────────────────────────────── */
+const markAllBtn = document.getElementById('markAllBtn');
+if (markAllBtn) {
+    markAllBtn.addEventListener('click', function () {
+        fetch('/api/mark_all_read', { method: 'POST' })
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) return;
+
+                document.querySelectorAll('.msg-card.unread').forEach(card => {
+                    card.classList.remove('unread');
+                    card.classList.add('read');
+
+                    const iconWrap = card.querySelector('.msg-icon-wrap');
+                    if (iconWrap) { iconWrap.className = 'msg-icon-wrap read-icon'; iconWrap.textContent = '📖'; }
+
+                    const label = card.querySelector('.msg-label');
+                    if (label) label.textContent = 'Library Message';
+
+                    const badge = card.querySelector('.status-badge');
+                    if (badge) { badge.className = 'status-badge read'; badge.textContent = '✓ Read'; }
+
+                    const mrBtn = card.querySelector('.btn-mark-read');
+                    if (mrBtn) mrBtn.remove();
+                });
+
+                // Hide all unread badges
+                ['headerUnreadBadge', 'sidebarUnreadBadge'].forEach(bid => {
+                    const el = document.getElementById(bid);
+                    if (el) el.style.display = 'none';
+                });
+                const bellCount = document.querySelector('.bell-count');
+                if (bellCount) bellCount.style.display = 'none';
+
+                showSuccess('All notifications marked as read.');
+            });
+    });
+}
+</script>
+{% endblock %}

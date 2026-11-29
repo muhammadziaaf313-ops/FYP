@@ -1,0 +1,1113 @@
+{% extends "base.html" %}
+
+{% block title %}Issue / Return Books - Smart Library
+{% endblock %}
+
+{% block content %}
+<style>
+  #returnAlertBox {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(252, 253, 255, 0.92));
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-radius: 20px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+    width: 90%;
+    max-width: 500px;
+    z-index: 105000;
+    display: none;
+    border: 1px solid rgba(226, 232, 240, 0.6);
+    animation: alertFadeScale 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+    padding: 28px;
+    color: #1e293b;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  
+  .return-alert-header {
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 24px;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+    padding-bottom: 16px;
+  }
+
+  .return-alert-body {
+    margin-bottom: 28px;
+  }
+
+  .return-alert-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    border-top: 1px solid rgba(226, 232, 240, 0.8);
+    padding-top: 24px;
+  }
+
+  .btn-alert-cancel {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    font-weight: 600;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+  }
+
+  .btn-alert-cancel:hover { background: #f1f5f9; color: #0f172a; border-color: #94a3b8; }
+
+  .btn-alert-confirm {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    border: none;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 10px 24px;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+
+  .btn-alert-confirm:hover { 
+    transform: translateY(-1.5px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  }
+
+  .info-section {
+    background: #f8fafc;
+    border-radius: 14px;
+    padding: 16px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    transition: all 0.2s ease;
+  }
+  
+  .info-section:hover {
+    background: #ffffff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+    border-color: #cbd5e1;
+  }
+  
+  .info-section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    color: #334155;
+    font-weight: 800;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  
+  .info-section-main {
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+  
+  .info-section-sub {
+    font-size: 14px;
+    color: #334155;
+    font-weight: 500;
+  }
+  
+  .data-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  
+  .data-label { color: #475569; font-size: 14px; font-weight: 500; }
+  .data-value { font-weight: 700; font-size: 14px; color: #0f172a; }
+
+  @keyframes alertFadeScale {
+    0% { opacity: 0; transform: translateY(-15px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+</style>
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-exchange-alt"></i> Issue / Return Books</h2>
+            <p class="text-muted">Manage book issuing and returning</p>
+        </div>
+    </div>
+
+    <!-- Issue Book Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5><i class="fas fa-hand-holding"></i> Issue Book</h5>
+                </div>
+                <div class="card-body">
+                    <form id="issueForm">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Book ID <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="book_id" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Student ID <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="student_id" required>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Student Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="student_name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Student Mobile Number</label>
+                                <input type="tel" class="form-control" name="mobile_number">
+                            </div>
+                        </div>
+                        <!-- Student Class and Semester/Year Selection -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <!-- Student Class/Department Dropdown -->
+                                <label class="form-label">Student Class <span class="text-danger">*</span></label>
+                                <select class="form-select" name="student_class" id="studentClass" required>
+                                    <option value="">Select Class</option>
+                                    <optgroup label="BS Programs">
+                                        <option value="BS Computer Science">BS Computer Science</option>
+                                        <option value="BS Mathematics">BS Mathematics</option>
+                                        <option value="BS Botany">BS Botany</option>
+                                        <option value="BS Zoology">BS Zoology</option>
+                                        <option value="BS Chemistry">BS Chemistry</option>
+                                        <option value="BS Physics">BS Physics</option>
+                                        <option value="BS Political Science">BS Political Science</option>
+                                        <option value="BS Urdu">BS Urdu</option>
+                                        <option value="BS Economics">BS Economics</option>
+                                        <option value="BS HPE">BS HPE</option>
+                                    </optgroup>
+                                    <optgroup label="Intermediate Programs">
+                                        <option value="Pre-Medical">Pre-Medical</option>
+                                        <option value="Pre-Engineering">Pre-Engineering</option>
+                                        <option value="General Science">General Science</option>
+                                        <option value="ICS">ICS</option>
+                                        <option value="Arts">Arts</option>
+                                        <option value="Humanities">Humanities</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <!-- Dynamic Semester/Class Dropdown -->
+                                <label class="form-label">Semester / Year <span class="text-danger">*</span></label>
+                                <select class="form-select" name="semester_year" id="semesterYear" required>
+                                    <option value="">Select Class First</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Days to Return</label>
+                                <input type="number" class="form-control" name="days" value="14" min="1" max="60">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-hand-holding"></i> Issue Book
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Return Book Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5><i class="fas fa-undo"></i> Return Book - Verification Required</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Search Section -->
+                    <div class="card mb-4" style="background-color: #f8f9fa;">
+                        <div class="card-header" style="background-color: #e9ecef;">
+                            <h6 class="mb-0" style="color: #fff !important;"><i class="fas fa-search"></i> Search Issued Record</h6>
+                        </div>
+                        <div class="card-body">
+                            <form id="searchForm">
+                                <div class="row g-3">
+                                    <div class="col-md-3">
+                                        <label class="form-label" style="color: #000 !important; font-weight: bold;">Search By</label>
+                                        <select class="form-select" name="search_type" required>
+                                            <option value="student_id">Student ID</option>
+                                            <option value="book_id">Book ID</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" style="color: #000 !important; font-weight: bold;">Enter ID</label>
+                                        <input type="text" class="form-control" name="search_value" required placeholder="Enter Student ID or Book ID">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label" style="color: #000 !important; font-weight: bold;">Department/Program</label>
+                                        <select class="form-select" name="department" required>
+                                            <option value="">Select Department</option>
+                                            <optgroup label="BS Programs">
+                                                <option value="BS Computer Science">BS Computer Science</option>
+                                                <option value="BS Mathematics">BS Mathematics</option>
+                                                <option value="BS Botany">BS Botany</option>
+                                                <option value="BS Zoology">BS Zoology</option>
+                                                <option value="BS Physics">BS Physics</option>
+                                                <option value="BS Political Science">BS Political Science</option>
+                                                <option value="BS Urdu">BS Urdu</option>
+                                                <option value="BS HPE">BS HPE</option>
+                                                <option value="BS Economics">BS Economics</option>
+                                                <option value="BS Chemistry">BS Chemistry</option>
+                                            </optgroup>
+                                            <optgroup label="Intermediate Programs">
+                                                <option value="Pre-Medical">Pre-Medical</option>
+                                                <option value="Pre-Engineering">Pre-Engineering</option>
+                                                <option value="ICS">ICS</option>
+                                                <option value="Arts">Arts</option>
+                                            </optgroup>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2 d-flex align-items-end">
+                                        <button type="submit" class="btn btn-primary w-100">
+                                            <i class="fas fa-search"></i> Search
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <!-- Search Results Section -->
+                    <div id="searchResults" style="display: none;">
+                        <div class="card" style="background-color: #f8f9fa; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+                            <div class="card-header" style="background-color: #17a2b8; padding: 15px;">
+                                <h5 class="mb-0" style="color: #fff !important; font-size: 22px; font-weight: bold;"><i class="fas fa-info-circle"></i> Issued Record Details</h5>
+                            </div>
+                            <div class="card-body" id="recordDetails" style="padding: 25px;">
+                                <!-- Record details will be populated here -->
+                            </div>
+                            <div class="card-footer text-center" style="padding: 20px;">
+                                <button id="confirmReturnBtn" class="btn btn-success btn-lg" style="display: none; font-size: 18px; padding: 12px 30px;">
+                                    <i class="fas fa-check-circle"></i> Confirm Return
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- No Results Message -->
+                    <div id="noResults" style="display: none;">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle"></i> No issued record found for the entered ID.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- FEATURE 1 & 3: Currently Issued Books List & Summary Bar -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5><i class="fas fa-list-alt"></i> 📋 Currently Issued Books</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Feature 3: Summary Bar -->
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+                        <div style="background:#fee2e2;border-radius:12px;padding:10px 18px;display:flex;gap:8px;align-items:center;">
+                            <i class="fas fa-exclamation-triangle" style="color:#dc2626;"></i>
+                            <span style="color:#dc2626;font-weight:700;" id="overdueCount">0 Overdue</span>
+                        </div>
+                        <div style="background:#dcfce7;border-radius:12px;padding:10px 18px;display:flex;gap:8px;align-items:center;">
+                            <i class="fas fa-check-circle" style="color:#16a34a;"></i>
+                            <span style="color:#16a34a;font-weight:700;" id="ontimeCount">0 On Time</span>
+                        </div>
+                        <div style="background:#f3f4f6;border-radius:12px;padding:10px 18px;display:flex;gap:8px;align-items:center;">
+                            <i class="fas fa-book" style="color:#6b7280;"></i>
+                            <span style="color:#374151;font-weight:700;" id="totalIssuedCount">0 Total Issued</span>
+                        </div>
+                    </div>
+
+                    <!-- Feature 1: Issued Books Table -->
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Book ID</th>
+                                    <th>Title</th>
+                                    <th>Student Name</th>
+                                    <th>Student ID</th>
+                                    <th>Issue Date</th>
+                                    <th>Due Date</th>
+                                    <th>Days</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="issuedBooksTableBody">
+                                <!-- Data populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FEATURE 2: Lightweight Return Alert Box -->
+    <div id="returnAlertBox">
+      <div class="return-alert-header">
+        <div style="background: linear-gradient(135deg, #dbeafe, #bfdbfe); color: #1d4ed8; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 18px; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.15);">
+          <i class="fas fa-undo"></i>
+        </div>
+        Return Book Confirmation
+      </div>
+      <div class="return-alert-body" id="returnAlertBody">
+        <!-- Content injected via JS -->
+      </div>
+      <div class="return-alert-buttons">
+        <button class="btn-alert-cancel" onclick="closeReturnConfirm()">Cancel</button>
+        <button class="btn-alert-confirm" id="confirmReturnPopupBtn">Confirm Return</button>
+      </div>
+    </div>
+
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Dynamic semester/year dropdown logic
+// This function handles the dropdown behavior based on student class selection
+document.getElementById('studentClass').addEventListener('change', function() {
+    const selectedClass = this.value;
+    const semesterYearSelect = document.getElementById('semesterYear');
+    
+    // Clear existing options first
+    semesterYearSelect.innerHTML = '<option value="">Select Semester/Year</option>';
+    
+    // Fix: Check if selected class starts with "BS" for BS programs
+    if (selectedClass && selectedClass.startsWith('BS')) {
+        // BS programs: Show Semester 1 through Semester 8
+        for (let i = 1; i <= 8; i++) {
+            const option = document.createElement('option');
+            option.value = `Semester ${i}`;
+            option.textContent = `Semester ${i}`;
+            semesterYearSelect.appendChild(option);
+        }
+    } else if (selectedClass && (selectedClass === 'Pre-Medical' || selectedClass === 'Pre-Engineering' || 
+               selectedClass === 'General Science' || selectedClass === 'ICS' || 
+               selectedClass === 'Arts' || selectedClass === 'Humanities')) {
+        // Intermediate programs: Show 1st Year and 2nd Year only
+        const yearOptions = ['1st Year', '2nd Year'];
+        yearOptions.forEach(year => {
+            const optionElement = document.createElement('option');
+            optionElement.value = year;
+            optionElement.textContent = year;
+            semesterYearSelect.appendChild(optionElement);
+        });
+    }
+});
+
+// Issue form submission with validation
+document.getElementById('issueForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    if (!validateForm(this)) {
+        showErrorModal('Validation Error', 'Please fill all required fields');
+        return;
+    }
+    
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    
+    // Show loading spinner
+    showSpinner();
+    
+    try {
+        // First validate student data
+        const studentResponse = await fetch(`/api/get_student?student_id=${encodeURIComponent(data.student_id)}`);
+        const studentResult = await studentResponse.json();
+        
+        if (!studentResult.success) {
+            hideSpinner();
+            showErrorModal('Student Not Found', 'The entered student ID does not exist in our records. Please contact administration.');
+            return;
+        }
+        
+        const storedStudent = studentResult.student;
+        const enteredClass = `${data.student_class} - ${data.semester_year}`;
+        
+        // Validate student information matches
+        let validationErrors = [];
+        
+        if (storedStudent.student_name.toLowerCase() !== data.student_name.toLowerCase()) {
+            validationErrors.push('Student name does not match our records');
+        }
+        
+        if (storedStudent.class_semester !== enteredClass) {
+            validationErrors.push('Class/Semester does not match our records');
+        }
+        
+        if (validationErrors.length > 0) {
+            hideSpinner();
+            showErrorModal('Validation Failed', `Student information mismatch: ${validationErrors.join(', ')}. Please verify the details.`);
+            return;
+        }
+        
+        // If validation passes, proceed with book issue
+        const result = await apiCall('/api/issue_book', data);
+        hideSpinner();
+        
+        if (result.success) {
+            let receiptLink = '';
+            if (result.transaction_id) {
+                receiptLink = `<br><br><a href="/api/generate_receipt/${result.transaction_id}" target="_blank" style="color: #2563eb; font-weight: 600; text-decoration: underline;">📄 Download Issue Receipt (PDF)</a>`;
+            }
+            showSuccessModal('Book Issued Successfully', result.message + receiptLink);
+            this.reset();
+            document.getElementById('semesterYear').innerHTML = '<option value="">Select Class First</option>';
+        } else {
+            showErrorModal('Issue Failed', result.message);
+        }
+        
+    } catch (error) {
+        hideSpinner();
+        showErrorModal('Network Error', 'Failed to validate student information. Please try again.');
+    }
+});
+
+// Load issued books when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    // Removed issued books loading since reference section was removed
+});
+
+// Load and display issued books
+async function loadIssuedBooks() {
+    try {
+        const response = await fetch('/api/get_issued_books');
+        const result = await response.json();
+        
+        if (result.success) {
+            displayIssuedBooks(result.issued_books);
+        } else {
+            document.getElementById('issuedBooksContainer').innerHTML = 
+                '<div class="alert alert-danger">Failed to load issued books</div>';
+        }
+    } catch (error) {
+        document.getElementById('issuedBooksContainer').innerHTML = 
+            '<div class="alert alert-danger">Error loading issued books</div>';
+    }
+}
+
+// Display issued books in cards (Reference Only)
+function displayIssuedBooks(books) {
+    const container = document.getElementById('issuedBooksContainer');
+    
+    if (books.length === 0) {
+        container.innerHTML = '<div class="alert alert-info">No books currently issued</div>';
+        return;
+    }
+    
+    const today = new Date();
+    let html = '<div class="row">';
+    
+    books.forEach(book => {
+        const dueDate = new Date(book.due_date);
+        const isOverdue = dueDate < today;
+        const cardClass = isOverdue ? 'border-danger' : 'border-success';
+        const headerClass = isOverdue ? 'bg-danger text-white' : 'bg-success text-white';
+        const statusBadge = isOverdue ? '<span class="badge bg-danger ms-2">OVERDUE</span>' : '<span class="badge bg-success ms-2">ON TIME</span>';
+        
+        html += `
+            <div class="col-md-6 col-lg-4 mb-3">
+                <div class="card ${cardClass} h-100">
+                    <div class="card-header ${headerClass} py-2">
+                        <h6 class="mb-0" style="color: white !important; font-weight: bold;">
+                            <i class="fas fa-book"></i> ${book.book_id}
+                            ${statusBadge}
+                        </h6>
+                    </div>
+                    <div class="card-body" style="background-color: #f8f9fa;">
+                        <h6 class="card-title text-truncate" title="${book.title}" style="color: #000000 !important; font-weight: bold;">${book.title}</h6>
+                        <p class="card-text small mb-2" style="color: #000000 !important;"><strong>Author:</strong> ${book.author}</p>
+                        <hr class="my-2">
+                        <p class="card-text small mb-1" style="color: #000000 !important; font-weight: bold;"><strong>Student ID:</strong> <span style="color: #dc3545 !important; font-weight: bold;">${book.student_id}</span></p>
+                        <p class="card-text small mb-1" style="color: #000000 !important; font-weight: bold;"><strong>Student:</strong> <span style="color: #0d6efd !important; font-weight: bold;">${book.student_name}</span></p>
+                        <p class="card-text small mb-1" style="color: #000000 !important; font-weight: bold;"><strong>Department:</strong> <span style="color: #198754 !important; font-weight: bold;">${book.department}</span></p>
+                        <p class="card-text small mb-1" style="color: #000000 !important; font-weight: bold;"><strong>Class:</strong> <span style="color: #fd7e14 !important; font-weight: bold;">${book.class_semester}</span></p>
+                        <hr class="my-2">
+                        <p class="card-text small mb-1" style="color: #000000 !important;"><strong>Issue Date:</strong> ${book.issue_date}</p>
+                        <p class="card-text small mb-2" style="color: #000000 !important;"><strong>Due Date:</strong> ${book.due_date}</p>
+                    </div>
+                    <div class="card-footer bg-light">
+                        <small class="text-muted"><i class="fas fa-info-circle"></i> Use form above to return this book</small>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+// Search Form Submission
+document.getElementById('searchForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const searchType = formData.get('search_type');
+    const searchValue = formData.get('search_value').trim();
+    const selectedDepartment = formData.get('department');
+    
+    if (!searchValue || !selectedDepartment) {
+        showErrorModal('Validation Error', 'Please enter a valid ID and select a department.');
+        return;
+    }
+    
+    showSpinner();
+    
+    try {
+        const response = await fetch('/api/get_issued_books');
+        const result = await response.json();
+        
+        if (!result.success) {
+            hideSpinner();
+            showErrorModal('System Error', 'Unable to fetch issued books data.');
+            return;
+        }
+        
+        let foundRecord = null;
+        
+        if (searchType === 'student_id') {
+            foundRecord = result.issued_books.find(book => 
+                book.student_id.toLowerCase() === searchValue.toLowerCase() &&
+                book.class_semester && book.class_semester.toLowerCase().includes(selectedDepartment.toLowerCase())
+            );
+        } else if (searchType === 'book_id') {
+            foundRecord = result.issued_books.find(book => 
+                book.book_id.toLowerCase() === searchValue.toLowerCase() &&
+                book.class_semester && book.class_semester.toLowerCase().includes(selectedDepartment.toLowerCase())
+            );
+        }
+        
+        hideSpinner();
+        
+        if (foundRecord) {
+            displayRecordDetails(foundRecord);
+        } else {
+            showNoResults();
+        }
+        
+    } catch (error) {
+        hideSpinner();
+        showErrorModal('Network Error', 'Failed to search records. Please try again.');
+    }
+});
+
+// Display Record Details
+function displayRecordDetails(record) {
+    const today = new Date();
+    const dueDate = new Date(record.due_date);
+    const isOverdue = dueDate < today;
+    const statusClass = isOverdue ? 'text-danger' : 'text-success';
+    const statusText = isOverdue ? 'OVERDUE' : 'ON TIME';
+    
+    let fineInfo = '';
+    if (isOverdue) {
+        const daysLate = Math.ceil((today - dueDate) / (1000 * 60 * 60 * 24));
+        const fine = daysLate * 100;
+        fineInfo = `<div class="alert alert-warning mt-4" style="font-size: 16px;"><strong style="font-size: 17px;">Late Return Fine:</strong> ${fine} PKR (${daysLate} days late)</div>`;
+    }
+    
+    // Fetch student details including photo
+    fetchStudentDetails(record.student_id).then(studentData => {
+        const studentPhoto = studentData && studentData.student_image 
+            ? `/static/uploads/students/${studentData.student_image}` 
+            : 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjZjBmMGYwIi8+CjxjaXJjbGUgY3g9IjUwIiBjeT0iMzUiIHI9IjE1IiBmaWxsPSIjY2NjIi8+CjxwYXRoIGQ9Ik0yMCA4MEM0MCA2MCA2MCA2MCA4MCA4MEgyMFoiIGZpbGw9IiNjY2MiLz4KPC9zdmc+';
+        
+        const detailsHTML = `
+            <div class="row g-4">
+                <!-- Student Information Section -->
+                <div class="col-md-6">
+                    <div class="card h-100" style="background-color: #e3f2fd; border-left: 5px solid #2196f3; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                        <div class="card-header" style="background-color: #1976d2; padding: 15px;">
+                            <h5 class="mb-0" style="color: #fff !important; font-size: 20px; font-weight: bold;"><i class="fas fa-user-graduate"></i> Student Information</h5>
+                        </div>
+                        <div class="card-body" style="padding: 20px;">
+                            <div class="row">
+                                <div class="col-4">
+                                    <div class="text-center mb-3">
+                                        <img src="${studentPhoto}" alt="Student Photo" 
+                                             class="img-fluid rounded-circle border" 
+                                             style="width: 100px; height: 100px; object-fit: cover; border: 3px solid #2196f3 !important;" 
+                                             onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgdmlld0JveD0iMCAwIDEwMCAxMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWxsPSIjZjBmMGYwIi8+CjxjaXJjbGUgY3g9IjUwIiBjeT0iMzUiIHI9IjE1IiBmaWxsPSIjY2NjIi8+CjxwYXRoIGQ9Ik0yMCA4MEM0MCA2MCA2MCA2MCA4MCA4MEgyMFoiIGZpbGw9IiNjY2MiLz4KPC9zdmc+'">
+                                    </div>
+                                </div>
+                                <div class="col-8">
+                                    <div class="mb-3">
+                                        <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Student Name:</label>
+                                        <p style="color: #1976d2 !important; font-size: 18px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.student_name}</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Student ID:</label>
+                                        <p style="color: #d32f2f !important; font-size: 18px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.student_id}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="mb-3">
+                                        <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Department/Program:</label>
+                                        <p style="color: #388e3c !important; font-size: 17px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.department}</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Semester/Class:</label>
+                                        <p style="color: #f57c00 !important; font-size: 17px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.class_semester}</p>
+                                    </div>
+                                    <div class="mb-0">
+                                        <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Mobile Number:</label>
+                                        <p style="color: #7b1fa2 !important; font-size: 17px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.mobile_number && record.mobile_number.trim() !== '' ? record.mobile_number : 'Not Available'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Book Information Section -->
+                <div class="col-md-6">
+                    <div class="card h-100" style="background-color: #f3e5f5; border-left: 5px solid #9c27b0; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                        <div class="card-header" style="background-color: #7b1fa2; padding: 15px;">
+                            <h5 class="mb-0" style="color: #fff !important; font-size: 20px; font-weight: bold;"><i class="fas fa-book-open"></i> Book Information</h5>
+                        </div>
+                        <div class="card-body" style="padding: 20px;">
+                            <div class="mb-3">
+                                <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Book Title:</label>
+                                <p style="color: #000 !important; font-size: 18px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px; line-height: 1.4;">${record.title}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Book ID:</label>
+                                <p style="color: #d32f2f !important; font-size: 18px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.book_id}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Author:</label>
+                                <p style="color: #000 !important; font-size: 17px; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.author}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Issue Date:</label>
+                                <p style="color: #000 !important; font-size: 17px; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.issue_date}</p>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Due Date:</label>
+                                <p style="color: #000 !important; font-size: 17px; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.due_date}</p>
+                            </div>
+                            <div class="mb-0">
+                                <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Status:</label>
+                                <p style="margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;"><span class="${statusClass}" style="font-size: 17px; font-weight: bold;">${statusText}</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            ${fineInfo}
+        `;
+        
+        document.getElementById('recordDetails').innerHTML = detailsHTML;
+        document.getElementById('searchResults').style.display = 'block';
+        document.getElementById('noResults').style.display = 'none';
+        document.getElementById('confirmReturnBtn').style.display = 'inline-block';
+        
+        // Store record data for return confirmation
+        document.getElementById('confirmReturnBtn').setAttribute('data-book-id', record.book_id);
+        document.getElementById('confirmReturnBtn').setAttribute('data-student-name', record.student_name);
+        document.getElementById('confirmReturnBtn').setAttribute('data-book-title', record.title);
+    }).catch(error => {
+        console.error('Error fetching student details:', error);
+        // Fallback to display without photo if student details fetch fails
+        displayRecordDetailsWithoutPhoto(record, fineInfo, statusClass, statusText);
+    });
+}
+
+// Fallback function to display record details without photo
+function displayRecordDetailsWithoutPhoto(record, fineInfo, statusClass, statusText) {
+    const detailsHTML = `
+        <div class="row g-4">
+            <!-- Student Information Section -->
+            <div class="col-md-6">
+                <div class="card h-100" style="background-color: #e3f2fd; border-left: 5px solid #2196f3; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                    <div class="card-header" style="background-color: #1976d2; padding: 15px;">
+                        <h5 class="mb-0" style="color: #fff !important; font-size: 20px; font-weight: bold;"><i class="fas fa-user-graduate"></i> Student Information</h5>
+                    </div>
+                    <div class="card-body" style="padding: 20px;">
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Student Name:</label>
+                            <p style="color: #1976d2 !important; font-size: 18px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.student_name}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Student ID:</label>
+                            <p style="color: #d32f2f !important; font-size: 18px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.student_id}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Department/Program:</label>
+                            <p style="color: #388e3c !important; font-size: 17px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.department}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Semester/Class:</label>
+                            <p style="color: #f57c00 !important; font-size: 17px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.class_semester}</p>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Mobile Number:</label>
+                            <p style="color: #7b1fa2 !important; font-size: 17px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.mobile_number && record.mobile_number.trim() !== '' ? record.mobile_number : 'Not Available'}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Book Information Section -->
+            <div class="col-md-6">
+                <div class="card h-100" style="background-color: #f3e5f5; border-left: 5px solid #9c27b0; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                    <div class="card-header" style="background-color: #7b1fa2; padding: 15px;">
+                        <h5 class="mb-0" style="color: #fff !important; font-size: 20px; font-weight: bold;"><i class="fas fa-book-open"></i> Book Information</h5>
+                    </div>
+                    <div class="card-body" style="padding: 20px;">
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Book Title:</label>
+                            <p style="color: #000 !important; font-size: 18px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px; line-height: 1.4;">${record.title}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Book ID:</label>
+                            <p style="color: #d32f2f !important; font-size: 18px; font-weight: bold; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.book_id}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Author:</label>
+                            <p style="color: #000 !important; font-size: 17px; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.author}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Issue Date:</label>
+                            <p style="color: #000 !important; font-size: 17px; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.issue_date}</p>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Due Date:</label>
+                            <p style="color: #000 !important; font-size: 17px; margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;">${record.due_date}</p>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label" style="color: #000 !important; font-size: 15px; font-weight: bold; margin-bottom: 5px;">Status:</label>
+                            <p style="margin: 0; padding: 8px; background-color: #f8f9fa; border-radius: 4px;"><span class="${statusClass}" style="font-size: 17px; font-weight: bold;">${statusText}</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        ${fineInfo}
+    `;
+    
+    document.getElementById('recordDetails').innerHTML = detailsHTML;
+    document.getElementById('searchResults').style.display = 'block';
+    document.getElementById('noResults').style.display = 'none';
+    document.getElementById('confirmReturnBtn').style.display = 'inline-block';
+    
+    // Store record data for return confirmation
+    document.getElementById('confirmReturnBtn').setAttribute('data-book-id', record.book_id);
+    document.getElementById('confirmReturnBtn').setAttribute('data-student-name', record.student_name);
+    document.getElementById('confirmReturnBtn').setAttribute('data-book-title', record.title);
+}
+
+// Helper function to fetch student details including photo
+async function fetchStudentDetails(studentId) {
+    try {
+        const response = await fetch(`/api/get_student?student_id=${encodeURIComponent(studentId)}`);
+        const result = await response.json();
+        if (result.success) {
+            return result.student;
+        }
+        return null;
+    } catch (error) {
+        console.error('Error fetching student details:', error);
+        return null;
+    }
+}
+
+// Show No Results
+function showNoResults() {
+    document.getElementById('searchResults').style.display = 'none';
+    document.getElementById('noResults').style.display = 'block';
+}
+
+// Confirm Return Button
+document.addEventListener('click', async function(e) {
+    if (e.target.id === 'confirmReturnBtn') {
+        const bookId = e.target.getAttribute('data-book-id');
+        const studentName = e.target.getAttribute('data-student-name');
+        const bookTitle = e.target.getAttribute('data-book-title');
+        
+        showSpinner();
+        
+        try {
+            const result = await apiCall('/api/return_book', { book_id: bookId });
+            hideSpinner();
+            
+            if (result.success) {
+                let receiptLink = '';
+                if (result.transaction_id) {
+                    receiptLink = ` <a href="/api/generate_receipt/${result.transaction_id}" target="_blank" style="color: #2563eb; font-weight: 600; text-decoration: underline;">📄 Download Return Receipt</a>`;
+                }
+                showSuccessModal('Book Returned Successfully', 
+                    `Book "${bookTitle}" has been successfully returned by ${studentName}. ${result.message}${receiptLink}`);
+                
+                // Reset the form and hide results
+                document.getElementById('searchForm').reset();
+                document.getElementById('searchResults').style.display = 'none';
+                document.getElementById('noResults').style.display = 'none';
+            } else {
+                showErrorModal('Return Failed', result.message);
+            }
+        } catch (error) {
+            hideSpinner();
+            showErrorModal('Network Error', 'Failed to process return. Please try again.');
+        }
+    }
+});
+
+// ── NEW FEATURES (1, 2, 3) ──────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', function() { 
+  loadIssuedBooks(); 
+  
+  // Also move alert to body to avoid CSS transforms clipping
+  const alertBox = document.getElementById('returnAlertBox');
+  if (alertBox && alertBox.parentElement !== document.body) {
+      document.body.appendChild(alertBox);
+  }
+});
+
+async function loadIssuedBooks() {
+  const res = await fetch('/api/get_issued_books');
+  const data = await res.json();
+  if (data.success) {
+    renderIssuedBooksTable(data.issued_books);
+  }
+}
+
+function renderIssuedBooksTable(books) {
+  // Sort overdue first, then by due date
+  books.sort((a, b) => {
+    const today = new Date();
+    const diffA = Math.ceil((today - new Date(a.due_date)) / 86400000);
+    const diffB = Math.ceil((today - new Date(b.due_date)) / 86400000);
+    const isOverdueA = diffA > 0;
+    const isOverdueB = diffB > 0;
+    
+    if (isOverdueA && !isOverdueB) return -1;
+    if (!isOverdueA && isOverdueB) return 1;
+    return new Date(a.due_date) - new Date(b.due_date);
+  });
+
+  const tbody = document.getElementById('issuedBooksTableBody');
+  tbody.innerHTML = '';
+  
+  let overdue = 0, ontime = 0;
+  
+  books.forEach(b => {
+    const today = new Date();
+    const due = new Date(b.due_date);
+    const diff = Math.ceil((today - due) / 86400000);
+    
+    let daysHtml, statusHtml, rowBg = '';
+    
+    if (diff <= 0) {
+      ontime++;
+      daysHtml = `<span style="color:#16a34a;font-weight:600;">Due in ${Math.abs(diff)} days</span>`;
+      statusHtml = `<span style="background:#dcfce7;color:#16a34a;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;">✓ On Time</span>`;
+    } else {
+      overdue++;
+      daysHtml = `<span style="color:#dc2626;font-weight:600;">${diff} days overdue</span>`;
+      statusHtml = `<span style="background:#fee2e2;color:#dc2626;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;">⚠ Overdue</span>`;
+      rowBg = 'background-color: #fff5f5;';
+    }
+    
+    tbody.innerHTML += `
+      <tr style="${rowBg}">
+        <td><strong>${b.book_id}</strong></td>
+        <td>${b.title}</td>
+        <td>${b.student_name}</td>
+        <td>${b.student_id}</td>
+        <td>${b.issue_date}</td>
+        <td>${b.due_date}</td>
+        <td>${daysHtml}</td>
+        <td>${statusHtml}</td>
+        <td>
+          <button class="btn btn-danger btn-sm"
+                  data-book='${JSON.stringify(b).replace(/'/g, "&apos;").replace(/"/g, "&quot;")}'
+                  onclick="initiateReturn(this)">
+            🔄 Return
+          </button>
+        </td>
+      </tr>
+    `;
+  });
+  
+  document.getElementById('overdueCount').textContent = overdue + ' Overdue';
+  document.getElementById('ontimeCount').textContent = ontime + ' On Time';
+  document.getElementById('totalIssuedCount').textContent = books.length + ' Total Issued';
+}
+
+function initiateReturn(btn) {
+  const b = JSON.parse(btn.dataset.book);
+  const today = new Date();
+  const due = new Date(b.due_date);
+  const daysLate = Math.max(0, Math.ceil((today - due) / 86400000));
+  const fine = daysLate * 100;
+  const returnDate = today.toISOString().split('T')[0];
+
+  let statusHtml = daysLate > 0 
+    ? `<span style="background: #fef2f2; color: #dc2626; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 800; border: 1px solid #fca5a5; box-shadow: 0 2px 4px rgba(239, 68, 68, 0.1);">⚠ Overdue</span>`
+    : `<span style="background: #f0fdf4; color: #15803d; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 800; border: 1px solid #86efac; box-shadow: 0 2px 4px rgba(22, 163, 74, 0.1);">✓ On Time</span>`;
+
+  let fineDetails = daysLate > 0 
+    ? `
+      <div class="data-row">
+        <span class="data-label">Late Days:</span>
+        <span class="data-value" style="color: #dc2626;">${daysLate} days</span>
+      </div>
+      <div class="data-row" style="margin-bottom: 0;">
+        <span class="data-label">Fine Amount:</span>
+        <span class="data-value" style="color: #dc2626; font-size: 17px; font-weight: 800;">Rs ${fine}</span>
+      </div>
+      `
+    : `
+      <div class="data-row">
+        <span class="data-label">Late Days:</span>
+        <span class="data-value">0 days</span>
+      </div>
+      <div class="data-row" style="margin-bottom: 0;">
+        <span class="data-label">Fine Amount:</span>
+        <span class="data-value" style="color: #15803d; font-size: 17px; font-weight: 800;">Rs 0</span>
+      </div>
+      `;
+
+  let contentHtml = `
+    <div style="display: flex; gap: 16px; flex-direction: column;">
+      
+      <!-- Book Info -->
+      <div class="info-section">
+        <div class="info-section-title"><i class="fas fa-book" style="color: #2563eb;"></i> Book Information</div>
+        <div class="info-section-main">${b.title}</div>
+        <div class="info-section-sub">ID: <span style="font-weight: 700; color: #2563eb;">${b.book_id}</span> &bull; Author: <span style="color: #0f172a; font-weight: 600;">${b.author || 'N/A'}</span></div>
+      </div>
+
+      <!-- Student Info -->
+      <div class="info-section">
+        <div class="info-section-title"><i class="fas fa-user-graduate" style="color: #7c3aed;"></i> Student Information</div>
+        <div class="info-section-main">${b.student_name} <span style="font-size: 14px; color: #475569; font-weight: 600;">(${b.student_id})</span></div>
+        <div class="info-section-sub"><span style="color: #0f172a; font-weight: 600;">${b.department || 'N/A'}</span> &bull; <span style="color: #0f172a; font-weight: 600;">${b.class_semester || 'N/A'}</span></div>
+      </div>
+
+      <!-- Dates & Fine Info Row -->
+      <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+        <div class="info-section" style="flex: 1; min-width: 150px; padding: 16px;">
+           <div class="info-section-title"><i class="fas fa-calendar-alt" style="color: #059669;"></i> Return Details</div>
+           <div class="data-row">
+             <span class="data-label">Issued:</span>
+             <span class="data-value">${b.issue_date}</span>
+           </div>
+           <div class="data-row">
+             <span class="data-label">Due:</span>
+             <span class="data-value">${b.due_date}</span>
+           </div>
+           <div class="data-row" style="margin-bottom: 0; padding-top: 8px; border-top: 1px dashed #cbd5e1;">
+             <span class="data-label">Return:</span>
+             <span class="data-value" style="color: #2563eb;">${returnDate}</span>
+           </div>
+        </div>
+
+        <div class="info-section" style="flex: 1; min-width: 150px; padding: 16px; background: ${daysLate > 0 ? '#fffefc' : '#f8fafc'}; border-color: ${daysLate > 0 ? '#fde047' : 'rgba(226, 232, 240, 0.8)'};">
+           <div class="info-section-title"><i class="fas fa-file-invoice-dollar" style="color: #d97706;"></i> Fine Summary</div>
+           <div class="data-row" style="margin-bottom: 12px;">
+             <span class="data-label">Status:</span>
+             ${statusHtml}
+           </div>
+           ${fineDetails}
+        </div>
+      </div>
+
+    </div>
+  `;
+
+  document.getElementById('returnAlertBody').innerHTML = contentHtml;
+
+  // Confirm button action
+  document.getElementById('confirmReturnPopupBtn').onclick = async function() {
+    this.disabled = true;
+    this.textContent = 'Processing...';
+    
+    const fd = new FormData();
+    fd.append('book_id', b.book_id);
+    
+    const res = await fetch('/api/return_book', {
+      method: 'POST', body: fd
+    });
+    const data = await res.json();
+    
+    closeReturnConfirm();
+    
+    if (data.success) {
+      let receiptLink = '';
+      if (data.transaction_id) {
+          receiptLink = `<br><a href="/api/generate_receipt/${data.transaction_id}" target="_blank" style="color: #2563eb; font-weight: 600; text-decoration: underline;">📄 Download Return Receipt (PDF)</a>`;
+      }
+      showSuccessModal('Success', data.message + receiptLink);
+      setTimeout(() => loadIssuedBooks(), 1000);
+      
+      // Also refresh the manual search results if open
+      document.getElementById('searchForm').reset();
+      document.getElementById('searchResults').style.display = 'none';
+      document.getElementById('noResults').style.display = 'none';
+    } else {
+      showErrorModal('Error', data.message);
+    }
+    
+    this.disabled = false;
+    this.textContent = 'Confirm Return';
+  };
+
+  // Show alert
+  const alertBox = document.getElementById('returnAlertBox');
+  alertBox.style.display = 'block';
+
+  // Calculate position dynamically relative to viewport and scroll
+  const alertHeight = alertBox.offsetHeight;
+  const viewportHeight = window.innerHeight;
+  const currentScrollY = window.scrollY;
+  
+  let calculatedTop = currentScrollY + (viewportHeight - alertHeight) / 2;
+  
+  if (calculatedTop < currentScrollY + 20) {
+      calculatedTop = currentScrollY + 20;
+  }
+  
+  alertBox.style.top = calculatedTop + 'px';
+}
+
+function closeReturnConfirm() {
+  document.getElementById('returnAlertBox').style.display = 'none';
+}
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeReturnConfirm();
+});
+</script>
+{% endblock %}

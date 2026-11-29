@@ -1,0 +1,454 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard - Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-user-graduate"></i> Student Dashboard</h2>
+            <p class="text-muted">Welcome back, {{ session.username }}! View your library activities.</p>
+        </div>
+    </div>
+
+    <!-- Important Alerts -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <h6><i class="fas fa-info-circle"></i> Important Information</h6>
+                <ul class="mb-0">
+                    <li><strong>Books Issued:</strong> {{ currently_issued|length }} books currently borrowed</li>
+                    <li><strong>Total Fine:</strong> {{ total_fine }} PKR outstanding</li>
+                    <li class="text-warning"><strong>Note:</strong> Contact library admin for book issuing/returning</li>
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Stats -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card info">
+                <div class="card-body">
+                    <h3>{{ currently_issued|length }}</h3>
+                    <p><i class="fas fa-book"></i> Currently Borrowed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card success">
+                <div class="card-body">
+                    <h3>{{ books|length }}</h3>
+                    <p><i class="fas fa-book-open"></i> Available Books</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card warning">
+                <div class="card-body">
+                    <h3>{{ history|length }}</h3>
+                    <p><i class="fas fa-history"></i> Total Borrowed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="card stats-card">
+                <div class="card-body">
+                    <h3>{{ total_fine }} PKR</h3>
+                    <p><i class="fas fa-money-bill"></i> Total Fines</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Bell Card -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card" style="border-left: 5px solid #6f42c1;">
+                <div class="card-body d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-3">
+                        <span style="font-size:2rem;">🔔</span>
+                        <div>
+                            <h5 class="mb-0" style="color:#000 !important;">Notifications
+                                <span id="dashBellBadge" class="badge bg-danger ms-1" style="display:none;"></span>
+                            </h5>
+                            <small style="color:#555 !important;">You have <strong id="dashUnreadText">0</strong> unread message(s)</small>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('student_notifications') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-envelope-open"></i> View Inbox
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Book Requests -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5><i class="fas fa-clipboard-list"></i> 📋 My Book Requests</h5>
+                    <a href="{{ url_for('student_my_requests') }}" class="btn btn-sm btn-outline-primary">
+                        View All Requests
+                    </a>
+                </div>
+                <div class="card-body">
+                    {% if student_requests %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Book Title</th>
+                                    <th>Requested On</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for request in student_requests[:5] %}
+                                <tr>
+                                    <td>{{ request.book_title }}</td>
+                                    <td>{{ request.request_date }}</td>
+                                    <td>
+                                        {% if request.status == 'pending' %}
+                                            <span class="badge bg-warning text-dark">🟡 Pending</span>
+                                        {% elif request.status == 'approved' %}
+                                            <span class="badge bg-success">🟢 Approved</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">🔴 Rejected</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary mb-0">
+                        <i class="fas fa-info-circle"></i> You have no book requests yet.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Search -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-search"></i> Browse Books</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <input type="text" class="form-control" id="searchInput" placeholder="Search by title, author, or book ID...">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-primary w-100" onclick="searchBooks()">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <a href="{{ url_for('student_books') }}" class="btn btn-success w-100">
+                                <i class="fas fa-book-open"></i> Browse All
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Available Books Preview -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5><i class="fas fa-book-open"></i> Available Books (Preview)</h5>
+                    <a href="{{ url_for('student_books') }}" class="btn btn-sm btn-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Book ID</th>
+                                    <th>Title</th>
+                                    <th>Author</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="availableBooksTable">
+                                {% for book in books[:5] %}
+                                <tr>
+                                    <td><strong>{{ book[0] }}</strong></td>
+                                    <td>{{ book[1] }}</td>
+                                    <td>{{ book[2] }}</td>
+                                    <td>
+                                        <!-- Removed borrow button - admin only -->
+                                        <span class="badge bg-success">Available</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        <strong>Note:</strong> Contact library admin to borrow or return books.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smart Book Recommendations -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5><i class="fas fa-book"></i> &#128218; Recommended For You</h5>
+                    <span class="badge bg-info">{{ student_department or 'Your Department' }}</span>
+                </div>
+                <div class="card-body">
+                    {% if recommended_books %}
+                    <div class="row g-3">
+                        {% for book in recommended_books %}
+                        <div class="col-lg-4 col-md-6">
+                            <div class="rec-book-card">
+                                <div class="rec-book-icon">
+                                    <i class="fas fa-book-open"></i>
+                                </div>
+                                <div class="rec-book-info">
+                                    <p class="rec-book-title">{{ book.title }}</p>
+                                    <p class="rec-book-author">{{ book.author }}</p>
+                                    <div class="d-flex align-items-center justify-content-between mt-1">
+                                        <span class="badge bg-secondary rec-dept-badge">{{ book.department }}</span>
+                                        {% if book.available %}
+                                            <span class="badge bg-success">Available</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Issued</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary mb-0">
+                        <i class="fas fa-info-circle"></i>
+                        No recommendations available for your department yet.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popular Books -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-fire"></i> &#128293; Popular Books</h5>
+                </div>
+                <div class="card-body">
+                    {% if popular_books %}
+                    <div class="row g-3">
+                        {% for book in popular_books %}
+                        <div class="col-lg-4 col-md-6">
+                            <div class="rec-book-card rec-book-card--popular">
+                                <div class="rec-book-icon rec-book-icon--popular">
+                                    <i class="fas fa-fire"></i>
+                                </div>
+                                <div class="rec-book-info">
+                                    <p class="rec-book-title">{{ book.title }}</p>
+                                    <p class="rec-book-author">{{ book.author }}</p>
+                                    <div class="d-flex align-items-center justify-content-between mt-1">
+                                        <span class="badge bg-secondary rec-dept-badge">{{ book.department }}</span>
+                                        <span class="rec-borrow-count">
+                                            <i class="fas fa-users"></i>
+                                            {{ book.borrow_count }} borrow{{ 's' if book.borrow_count != 1 else '' }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary mb-0">
+                        <i class="fas fa-info-circle"></i>
+                        No popular books data available yet.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Currently Issued Books -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-book"></i> Currently Issued Books</h5>
+                </div>
+                <div class="card-body">
+                    {% if currently_issued %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Book ID</th>
+                                    <th>Title</th>
+                                    <th>Author</th>
+                                    <th>Issue Date</th>
+                                    <th>Due Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+{% for book in currently_issued %}
+<tr>
+    <td><strong>{{ book.book_id }}</strong></td>
+    <td>{{ book.title }}</td>
+    <td>{{ book.author }}</td>
+    <td>{{ book.issue_date }}</td>
+    <td>{{ book.due_date }}</td>
+    <td>
+        <form method="POST" action="{{ url_for('student_return_book') }}" style="display:inline;">
+            <input type="hidden" name="book_id" value="{{ book.book_id }}">
+            <button type="submit" class="btn btn-danger btn-sm"
+                    onclick="return confirm('Return this book?')">
+                <i class="fas fa-undo"></i> Return Book
+            </button>
+        </form>
+    </td>
+</tr>
+{% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-secondary mb-0">
+                        <i class="fas fa-info-circle"></i> No books currently issued
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-history"></i> Recent Borrowing History</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Book Title</th>
+                                    <th>Issue Date</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                    <th>Fine</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in history[:5] %}
+                                <tr>
+                                    <td>{{ transaction[11] if transaction|length > 11 else 'Unknown' }}</td>
+                                    <td>{{ transaction[6] }}</td>
+                                    <td>{{ transaction[7] }}</td>
+                                    <td>
+                                        {% if transaction[10] == 'issued' %}
+                                            <span class="badge bg-warning">Issued</span>
+                                        {% else %}
+                                            <span class="badge bg-success">Returned</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if transaction[9] and transaction[9]|int > 0 %}
+                                            <span class="badge bg-danger">{{ transaction[9]|int }} PKR</span>
+                                        {% else %}
+                                            <span class="badge bg-success">0 PKR</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('student_history') }}" class="btn btn-primary">
+                            <i class="fas fa-history"></i> View Full History
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-info-circle"></i> Library Rules</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            Maximum 3 books per student
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-clock text-info"></i>
+                            Default loan period: 14 days
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-money-bill text-warning"></i>
+                            Late fine: 100 PKR per day
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-user-tie text-primary"></i>
+                            Admin handles all book transactions
+                        </li>
+                    </ul>
+                    <hr>
+                    <div class="text-center">
+                        <p><strong>Student ID:</strong></p>
+                        <span class="badge bg-primary fs-6">{{ session.student_id }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function searchBooks() {
+    const keyword = document.getElementById('searchInput').value;
+    if (keyword.trim()) {
+        window.location.href = `{{ url_for('student_books') }}?search=${encodeURIComponent(keyword)}`;
+    }
+}
+document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') searchBooks();
+});
+
+// Dashboard bell badge
+fetch('/api/unread_count').then(r => r.json()).then(data => {
+    const count = data.count || 0;
+    document.getElementById('dashUnreadText').textContent = count;
+    const badge = document.getElementById('dashBellBadge');
+    if (count > 0) { badge.textContent = count; badge.style.display = 'inline'; }
+});
+</script>
+{% endblock %}

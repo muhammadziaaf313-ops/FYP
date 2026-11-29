@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Registration QR Code – Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 col-xl-6">
+
+            <!-- Page Header -->
+            <div class="d-flex align-items-center mb-4">
+                <div>
+                    <h4 class="mb-0 fw-bold"><i class="fas fa-qrcode me-2 text-primary"></i>Library Registration QR Code</h4>
+                    <small class="text-muted">New students scan this QR code to apply for library membership</small>
+                </div>
+            </div>
+
+            <!-- QR Card -->
+            <div class="card border-0 shadow-sm text-center" style="border-radius:16px; overflow:hidden;">
+                <!-- Blue header band -->
+                <div style="background:linear-gradient(135deg,#1e3a8a,#2563eb); padding:1.5rem 1rem 1rem;">
+                    <img src="{{ url_for('static', filename='images/logo.jpg') }}"
+                         alt="Logo" style="width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,0.4);margin-bottom:0.5rem;"
+                         onerror="this.style.display='none'">
+                    <h5 class="text-white fw-bold mb-0">Government Post Graduate College</h5>
+                    <p class="text-white opacity-75 mb-0" style="font-size:0.82rem;">Lakki Marwat — Smart Library System</p>
+                </div>
+
+                <div class="card-body py-4 px-4">
+                    <p class="fw-semibold text-primary mb-3" style="font-size:1rem;">
+                        <i class="fas fa-mobile-alt me-2"></i>Scan to Apply for Library Membership
+                    </p>
+
+                    <!-- QR Image -->
+                    <div class="d-inline-block p-3 rounded-3 mb-3"
+                         style="background:#f8faff; border:2px solid #dbeafe;">
+                        <img src="{{ url_for('api_registration_qr_image') }}"
+                             alt="Registration QR Code"
+                             id="qrImg"
+                             style="width:220px;height:220px;display:block;"
+                             onerror="this.parentElement.innerHTML='<p class=\'text-danger small\'>QR generation requires qrcode package. Run: pip install qrcode[pil]</p>'">
+                    </div>
+
+                    <p class="text-muted mb-1" style="font-size:0.82rem;">
+                        <i class="fas fa-info-circle me-1 text-primary"></i>
+                        New Students: Scan this QR Code to submit your library membership application.
+                    </p>
+                    <p class="text-muted mb-3" style="font-size:0.75rem; word-break:break-all;">
+                        URL: <a href="{{ reg_url }}" target="_blank" class="text-primary">{{ reg_url }}</a>
+                    </p>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex gap-2 justify-content-center flex-wrap">
+                        <a href="{{ url_for('api_registration_qr_image') }}"
+                           download="Library_Registration_QR.png"
+                           class="btn btn-primary btn-sm px-4">
+                            <i class="fas fa-download me-1"></i>Download QR
+                        </a>
+                        <button onclick="printQR()" class="btn btn-outline-primary btn-sm px-4">
+                            <i class="fas fa-print me-1"></i>Print QR
+                        </button>
+                        <a href="{{ url_for('admin_membership_requests') }}"
+                           class="btn btn-outline-secondary btn-sm px-4">
+                            <i class="fas fa-list me-1"></i>View Requests
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Footer band -->
+                <div style="background:#f0f4ff; padding:0.75rem; border-top:1px solid #dbeafe;">
+                    <small class="text-muted">
+                        <i class="fas fa-shield-alt me-1 text-primary"></i>
+                        This QR code is for public use. Students scan it to begin their membership application.
+                        Approval is required before access is granted.
+                    </small>
+                </div>
+            </div>
+
+            <!-- Instructions Card -->
+            <div class="card border-0 shadow-sm mt-4" style="border-radius:12px;">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold text-primary mb-3"><i class="fas fa-route me-2"></i>How It Works</h6>
+                    <div class="d-flex flex-column gap-2">
+                        {% for step, text in [
+                            ('1','Student scans this QR code with their phone'),
+                            ('2','Student fills in the membership application form'),
+                            ('3','Application is saved as Pending Approval'),
+                            ('4','Admin reviews the application here → Membership Requests'),
+                            ('5','Admin approves → student account is created'),
+                            ('6','Student activates account via Sign Up → Activate Account'),
+                            ('7','Student logs in and accesses the library system')
+                        ] %}
+                        <div class="d-flex align-items-start gap-2">
+                            <span class="badge rounded-pill text-white flex-shrink-0"
+                                  style="background:#1e3a8a; min-width:24px; padding:4px 8px;">{{ step }}</span>
+                            <span style="font-size:0.88rem; color:#374151;">{{ text }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function printQR() {
+    const img = document.getElementById('qrImg');
+    if (!img) return;
+    const win = window.open('', '_blank', 'width=500,height=600');
+    win.document.write(`
+        <!DOCTYPE html><html><head>
+        <title>Library Registration QR Code</title>
+        <style>
+            body { font-family: Arial, sans-serif; text-align: center; padding: 30px; }
+            h2 { color: #1e3a8a; margin-bottom: 4px; }
+            p  { color: #555; font-size: 13px; margin: 4px 0; }
+            img { width: 260px; height: 260px; margin: 16px auto; display: block;
+                  border: 2px solid #dbeafe; padding: 10px; border-radius: 8px; }
+            .url { font-size: 11px; color: #888; word-break: break-all; margin-top: 8px; }
+        </style></head><body>
+        <h2>GPGC Lakki Marwat Library</h2>
+        <p><strong>Scan to Apply for Library Membership</strong></p>
+        <img src="${img.src}" alt="QR Code">
+        <p>New Students: Scan this QR Code to submit your library membership application.</p>
+        <p class="url">{{ reg_url }}</p>
+        </body></html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); win.close(); }, 500);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Feedback - Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-comment-dots"></i> Feedback &amp; Suggestions</h2>
+            <p class="text-muted">Share your suggestions, complaints, or general feedback with the library</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Submit Form -->
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-pen"></i> Submit New Feedback</h5>
+                </div>
+                <div class="card-body">
+                    <form id="feedbackForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Category <span class="text-danger">*</span></label>
+                            <select class="form-select" id="fbCategory" required>
+                                <option value="">Select category…</option>
+                                <option value="suggestion">💡 Suggestion</option>
+                                <option value="complaint">⚠️ Complaint</option>
+                                <option value="general">💬 General Feedback</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Subject <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="fbSubject"
+                                   placeholder="Brief subject of your feedback" required maxlength="120">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Message <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="fbMessage" rows="5"
+                                      placeholder="Describe your feedback in detail…"
+                                      required maxlength="1000"></textarea>
+                            <small class="text-muted"><span id="charCount">0</span>/1000 characters</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> Submit Feedback
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- My Previous Feedback -->
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-history"></i> My Previous Feedback</h5>
+                </div>
+                <div class="card-body p-0">
+{% if my_feedbacks %}
+                     <div class="list-group list-group-flush">
+                         {% for fb in my_feedbacks %}
+                         <div class="list-group-item">
+                             <div class="d-flex justify-content-between align-items-start">
+                                 <div>
+                                     <strong style="font-size:0.9rem;">{{ fb[3] }}</strong>
+                                     <br>
+                                     <span class="badge {% if fb[2]=='suggestion' %}bg-info{% elif fb[2]=='complaint' %}bg-danger{% else %}bg-secondary{% endif %}" style="font-size:0.7rem;">{{ fb[2] }}</span>
+                                     <br>
+                                     <small class="text-muted">{{ fb[6] }}</small>
+                                 </div>
+<span class="badge {% if fb[4]=='pending' %}bg-warning text-dark
+    {% elif fb[4]=='reviewed' %}bg-success{% elif fb[4]=='received' %}bg-info{% else %}bg-secondary{% endif %}">
+    {{ fb[4] }}
+</span>
+                             </div>
+<div class="mt-2 p-2 rounded"
+     style="background:#f8f9fa; border-left:3px solid #2563eb; font-size:0.85rem;">
+    <strong>Message:</strong> {{ fb[5] }}
+</div>
+                             {% if fb[7] %}
+                             <div class="mt-2 p-2 rounded"
+                                  style="background:#f0fdf4; border-left:3px solid #22c55e; font-size:0.82rem;">
+                                 <strong>Admin Response:</strong> {{ fb[7] }}
+                             </div>
+                             {% else %}
+                             <div class="mt-2 p-2 rounded"
+                                  style="background:#fef9c3; border-left:3px solid #eab308; font-size:0.82rem;">
+                                 <strong>Admin Response:</strong> No response yet
+                             </div>
+                             {% endif %}
+                         </div>
+                         {% endfor %}
+                     </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-comment-slash fa-2x mb-2 d-block opacity-25"></i>
+                        <p>No feedback submitted yet.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('fbMessage').addEventListener('input', function() {
+    document.getElementById('charCount').textContent = this.value.length;
+});
+
+document.getElementById('feedbackForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const category = document.getElementById('fbCategory').value;
+    const subject  = document.getElementById('fbSubject').value.trim();
+    const message  = document.getElementById('fbMessage').value.trim();
+
+    if (!category || !subject || !message) {
+        showErrorModal('Validation', 'Please fill in all required fields.');
+        return;
+    }
+
+    const fd = new FormData();
+    fd.append('category', category);
+    fd.append('subject',  subject);
+    fd.append('message',  message);
+
+    const res  = await fetch('/api/feedback/submit', { method: 'POST', body: fd });
+    const data = await res.json();
+
+    if (data.success) {
+        showSuccessModal('Thank You!', 'Your feedback has been submitted successfully.');
+        setTimeout(() => location.reload(), 2200);
+    } else {
+        showErrorModal('Error', data.message || 'Failed to submit feedback.');
+    }
+});
+</script>
+{% endblock %}

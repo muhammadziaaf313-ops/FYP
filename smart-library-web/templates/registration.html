@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Membership Registration – GPGC Lakki Marwat</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #1d4ed8 100%); min-height: 100vh; font-family: 'Segoe UI', sans-serif; }
+        .reg-card { border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); border: none; }
+        .reg-header { background: linear-gradient(135deg, #1e3a8a, #2563eb); border-radius: 16px 16px 0 0; padding: 2rem; text-align: center; color: white; }
+        .reg-header img { width: 70px; height: 70px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.4); margin-bottom: 0.75rem; }
+        .section-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #1e3a8a; border-bottom: 2px solid #dbeafe; padding-bottom: 6px; margin-bottom: 1rem; }
+        .form-label { font-size: 0.85rem; font-weight: 600; color: #374151; }
+        .form-control, .form-select { border-radius: 8px; border: 1.5px solid #d1d5db; font-size: 0.9rem; }
+        .form-control:focus, .form-select:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+        .btn-submit { background: linear-gradient(135deg, #1e3a8a, #2563eb); border: none; border-radius: 10px; padding: 0.75rem 2rem; font-weight: 600; font-size: 1rem; letter-spacing: 0.5px; }
+        .btn-submit:hover { background: linear-gradient(135deg, #1e40af, #1d4ed8); transform: translateY(-1px); }
+        .photo-preview { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid #2563eb; display: none; }
+        .photo-placeholder { width: 100px; height: 100px; border-radius: 50%; background: #dbeafe; display: flex; align-items: center; justify-content: center; color: #2563eb; font-size: 2rem; border: 3px dashed #93c5fd; }
+    </style>
+</head>
+<body>
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8 col-xl-7">
+            <div class="reg-card card">
+                <!-- Header -->
+                <div class="reg-header">
+                    <img src="{{ url_for('static', filename='images/logo.jpg') }}" alt="GPGC Logo" onerror="this.style.display='none'">
+                    <h4 class="mb-1 fw-bold">Government Post Graduate College</h4>
+                    <p class="mb-1 opacity-75" style="font-size:0.9rem;">Lakki Marwat</p>
+                    <h5 class="mb-0"><i class="fas fa-id-card me-2"></i>Library Membership Registration</h5>
+                </div>
+
+                <div class="card-body p-4">
+                    <!-- Errors -->
+                    {% if errors %}
+                    <div class="alert alert-danger">
+                        <ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" enctype="multipart/form-data" id="regForm">
+                        <!-- Personal Information -->
+                        <p class="section-title"><i class="fas fa-user me-1"></i>Personal Information</p>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Student ID / Roll No <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="student_id" value="{{ form.student_id if form else '' }}" placeholder="e.g. BS-CS-2024-001" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="student_name" value="{{ form.student_name if form else '' }}" placeholder="Full name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Father's Name</label>
+                                <input type="text" class="form-control" name="father_name" value="{{ form.father_name if form else '' }}" placeholder="Father's name">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Mobile Number <span class="text-danger">*</span></label>
+                                <input type="tel" class="form-control" name="mobile_number" value="{{ form.mobile_number if form else '' }}" placeholder="03XX-XXXXXXX" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email Address</label>
+                                <input type="email" class="form-control" name="email" value="{{ form.email if form else '' }}" placeholder="email@example.com">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Address</label>
+                                <input type="text" class="form-control" name="address" value="{{ form.address if form else '' }}" placeholder="City / District">
+                            </div>
+                        </div>
+
+                        <!-- Academic Information -->
+                        <p class="section-title"><i class="fas fa-graduation-cap me-1"></i>Academic Information</p>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Department <span class="text-danger">*</span></label>
+                                <select class="form-select" name="department" required>
+                                    <option value="">-- Select Department --</option>
+                                    {% for dept in departments %}
+                                    <option value="{{ dept }}" {% if form and form.department == dept %}selected{% endif %}>
+                                        {{ dept.replace('_', ' ').title() }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Class / Program</label>
+                                <input type="text" class="form-control" name="student_class" value="{{ form.student_class if form else '' }}" placeholder="e.g. BS Computer Science">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Semester / Year</label>
+                                <select class="form-select" name="semester">
+                                    <option value="">-- Select Semester --</option>
+                                    {% for s in ['Semester 1','Semester 2','Semester 3','Semester 4','Semester 5','Semester 6','Semester 7','Semester 8','1st Year','2nd Year'] %}
+                                    <option value="{{ s }}" {% if form and form.semester == s %}selected{% endif %}>{{ s }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Subject / Specialization</label>
+                                <input type="text" class="form-control" name="subject" value="{{ form.subject if form else '' }}" placeholder="e.g. Data Structures">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Qualification</label>
+                                <input type="text" class="form-control" name="qualification" value="{{ form.qualification if form else '' }}" placeholder="e.g. Intermediate">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Previous Institution</label>
+                                <input type="text" class="form-control" name="previous_institution" value="{{ form.previous_institution if form else '' }}" placeholder="Previous school/college (if any)">
+                            </div>
+                        </div>
+
+                        <!-- Photo Upload -->
+                        <p class="section-title"><i class="fas fa-camera me-1"></i>Student Photo</p>
+                        <div class="d-flex align-items-center gap-3 mb-4">
+                            <div class="photo-placeholder" id="photoPlaceholder"><i class="fas fa-user"></i></div>
+                            <img id="photoPreview" class="photo-preview" src="#" alt="Preview">
+                            <div>
+                                <input type="file" class="form-control" name="student_image" id="photoInput" accept=".jpg,.jpeg,.png" style="max-width:280px;">
+                                <small class="text-muted">JPG, JPEG or PNG. Max 5MB.</small>
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-submit text-white">
+                                <i class="fas fa-paper-plane me-2"></i>Submit Membership Application
+                            </button>
+                        </div>
+                        <p class="text-center text-muted mt-3" style="font-size:0.82rem;">
+                            Already registered by admin? <a href="{{ url_for('index') }}">Login / Activate Account</a>
+                        </p>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('photoInput').addEventListener('change', function() {
+    const file = this.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById('photoPreview').src = e.target.result;
+        document.getElementById('photoPreview').style.display = 'block';
+        document.getElementById('photoPlaceholder').style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

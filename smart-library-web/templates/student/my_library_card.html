@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}My Library Card – Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-7 col-xl-6">
+
+            <div class="d-flex align-items-center mb-4">
+                <div>
+                    <h4 class="mb-0 fw-bold"><i class="fas fa-id-card me-2 text-primary"></i>My Library Card</h4>
+                    <small class="text-muted">Your digital library membership card</small>
+                </div>
+            </div>
+
+            {% if not student %}
+            <!-- No approved membership -->
+            <div class="card border-0 shadow-sm text-center py-5" style="border-radius:16px;">
+                <div class="card-body">
+                    <i class="fas fa-clock fa-3x text-warning mb-3"></i>
+                    <h5 class="fw-bold">Membership Pending</h5>
+                    <p class="text-muted">Your library membership application is still pending admin approval.<br>
+                    Once approved, your digital library card will appear here.</p>
+                </div>
+            </div>
+
+            {% else %}
+            <!-- Digital Library Card -->
+            {% set s_id     = student[4] if student else '' %}
+            {% set s_name   = student[6] if student else 'Unknown' %}
+            {% set s_class  = student[7] if student else '' %}
+            {% set s_image  = student[8] if student and student|length > 8 else None %}
+            {% set s_mobile = student[9] if student and student|length > 9 else None %}
+            {% set mem_no   = membership[0] if membership else '' %}
+            {% set iss_date = membership[1] if membership else '' %}
+            {% set exp_date = membership[2] if membership else '' %}
+
+            <!-- Card Preview -->
+            <div class="card border-0 shadow" style="border-radius:16px; overflow:hidden; max-width:500px; height:750px; margin:0  auto;">
+                <!-- Header -->
+                <div style="background:linear-gradient(135deg,#1e3a8a,#2563eb); padding:1.2rem 1rem 0.8rem; text-align:center;">
+                    <img src="{{ url_for('static', filename='images/logo.jpg') }}"
+                         alt="Logo" style="width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,0.4);margin-bottom:6px;"
+                         onerror="this.style.display='none'">
+                    <div class="text-white fw-bold" style="font-size:0.95rem;">GPGC Lakki Marwat</div>
+                    <div class="text-white opacity-75" style="font-size:0.72rem;">Government Post Graduate College</div>
+                    <div style="font-size:0.7rem; color:#93c5fd; font-weight:700; letter-spacing:1px; margin-top:2px;">LIBRARY MEMBERSHIP CARD</div>
+                </div>
+
+                <!-- Membership number badge -->
+                <div style="background:#dbeafe; text-align:center; padding:5px; font-size:0.78rem; font-weight:700; color:#1e3a8a; border-bottom:1px solid #bfdbfe;">
+                    {{ mem_no }}
+                </div>
+
+                <div class="card-body text-center py-3 px-3">
+                    <!-- Photo -->
+                    <div class="mb-2">
+                        {% if s_image %}
+                        <img src="{{ url_for('static', filename='uploads/students/' ~ s_image) }}"
+                             alt="Photo"
+                             style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid #1e3a8a;"
+                             onerror="this.src='https://via.placeholder.com/90?text=?'">
+                        {% else %}
+                        <div style="width:90px;height:90px;border-radius:50%;background:#dbeafe;display:inline-flex;align-items:center;justify-content:center;border:3px solid #1e3a8a;">
+                            <i class="fas fa-user fa-2x text-primary"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <h5 class="fw-bold mb-1" style="color:#000000 !important; font-size:1rem;">{{ s_name }}</h5>
+
+                    <!-- Info rows -->
+                    <table class="table table-sm table-borderless mb-2" style="font-size:0.8rem;">
+                        <tbody>
+                            <tr><td class="text-dark text-end pe-2 fw-semibold" style="color: #2563eb;">Student ID</td><td class="text-start text-dark">{{ s_id }}</td></tr>
+                            {% if s_class %}
+                            <tr><td class="text-dark text-end pe-2 fw-semibold">Program</td><td class="text-start text-dark">{{ s_class.split(' - ')[0] if ' - ' in s_class else s_class }}</td></tr>
+                            {% if ' - ' in s_class %}
+                            <tr><td class="text-dark text-end pe-2 fw-semibold">Semester</td><td class="text-start text-dark">{{ s_class.split(' - ')[1] }}</td></tr>
+                            {% endif %}
+                            {% endif %}
+                            {% if s_mobile %}<tr><td class="text-dark text-end pe-2 fw-semibold">Mobile</td><td class="text-start text-dark">{{ s_mobile }}</td></tr>{% endif %}
+                            <tr><td class="text-dark text-end pe-2 fw-semibold">Issue Date</td><td class="text-start text-dark">{{ iss_date }}</td></tr>
+                            {% if exp_date %}<tr><td class="text-muted text-end pe-2 fw-semibold">Expiry Date</td><td class="text-start text-dark">{{ exp_date }}</td></tr>{% endif %}
+                        </tbody>
+                    </table>
+
+                    <!-- QR + Barcode row -->
+                    {% if qr_available %}
+                    <div class="d-flex justify-content-around align-items-center mt-2 pt-2" style="border-top:1px solid #e2e8f0;">
+                        <div class="text-center">
+                            <img src="{{ url_for('api_student_qr', student_id=s_id) }}"
+                                 alt="QR Code" style="width:72px;height:72px;"
+                                 onerror="this.style.display='none'">
+                            <div style="font-size:0.62rem; color:#64748b; margin-top:2px;">QR Code</div>
+                        </div>
+                        <div class="text-center">
+                            <img src="{{ url_for('api_student_barcode', student_id=s_id) }}"
+                                 alt="Barcode" style="max-width:130px; height:50px; object-fit:contain;"
+                                 onerror="this.style.display='none'">
+                            <div style="font-size:0.62rem; color:#64748b; margin-top:2px;">Barcode</div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Footer -->
+                <div style="background:#f8faff; text-align:center; padding:6px; border-top:1px solid #e2e8f0;">
+                    <small class="text-muted" style="font-size:0.65rem;">This card is the property of GPGC Lakki Marwat Library</small>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex gap-2 justify-content-center flex-wrap mt-4">
+                <a href="{{ url_for('generate_library_card_enhanced', student_id=s_id) }}"
+                   class="btn btn-primary btn-sm px-4" target="_blank">
+                    <i class="fas fa-download me-1"></i>Download PDF Card
+                </a>
+                {% if qr_available %}
+                <a href="{{ url_for('api_student_qr', student_id=s_id) }}"
+                   download="my_qr_{{ s_id }}.png"
+                   class="btn btn-outline-primary btn-sm px-3">
+                    <i class="fas fa-qrcode me-1"></i>Download QR
+                </a>
+                <a href="{{ url_for('api_student_barcode', student_id=s_id) }}"
+                   download="my_barcode_{{ s_id }}.png"
+                   class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="fas fa-barcode me-1"></i>Download Barcode
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Backup & Restore - Smart Library{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-0"><i class="fas fa-database"></i> Backup &amp; Restore</h2>
+            <p class="text-muted">Download a full database backup or restore from a previous backup</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Backup -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header" style="background:linear-gradient(135deg,#1e40af,#3b82f6);">
+                    <h5 class="mb-0 text-white"><i class="fas fa-download"></i> Create Backup</h5>
+                </div>
+                <div class="card-body d-flex flex-column gap-3">
+                    <p style="color:#374151 !important;">
+                        Download a complete copy of the <strong>library.db</strong> database file.
+                        The backup includes all books, students, transactions, fines, and settings.
+                    </p>
+                    <div class="p-3 rounded" style="background:#f0f9ff; border:1px solid #bae6fd;">
+                        <div class="d-flex gap-4 flex-wrap">
+                            <div>
+                                <small class="text-muted d-block">Database Size</small>
+                                <strong style="color:#0369a1;">{{ db_size }}</strong>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block">Last Modified</small>
+                                <strong style="color:#0369a1;">{{ db_modified }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('admin_download_backup') }}" class="btn btn-primary mt-auto">
+                        <i class="fas fa-download"></i> Download Backup (library.db)
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Restore -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header" style="background:linear-gradient(135deg,#b91c1c,#ef4444);">
+                    <h5 class="mb-0 text-white"><i class="fas fa-upload"></i> Restore Backup</h5>
+                </div>
+                <div class="card-body d-flex flex-column gap-3">
+                    <div class="alert alert-warning mb-0">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Warning:</strong> Restoring will <strong>replace</strong> the current database.
+                        All data added after the backup will be lost.
+                    </div>
+                    <p style="color:#374151 !important;">
+                        Upload a previously downloaded <code>.db</code> backup file to restore the system.
+                    </p>
+                    <form method="post" action="{{ url_for('admin_restore_backup') }}"
+                          enctype="multipart/form-data" class="mt-auto"
+                          onsubmit="return confirm('⚠️ This will REPLACE the current database. Are you absolutely sure?')">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Select Backup File (.db)</label>
+                            <input type="file" class="form-control" name="backup_file" accept=".db" required>
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100">
+                            <i class="fas fa-upload"></i> Restore Database
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Best Practices -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h5><i class="fas fa-info-circle"></i> Backup Best Practices</h5>
+        </div>
+        <div class="card-body">
+            <ul style="color:#374151 !important; line-height:2.2;">
+                <li>Create a backup <strong>before</strong> any major operation (bulk import, semester change).</li>
+                <li>Store backups in at least <strong>two separate locations</strong> (local + cloud).</li>
+                <li>Name backups with the date: <code>library_backup_{{ now }}.db</code></li>
+                <li>Test restores periodically to ensure backup integrity.</li>
+                <li>All backup and restore operations are recorded in the Activity Log.</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2 class="mb-4"><i class="fas fa-user-graduate"></i> Student Dashboard</h2>
+    </div>
+</div>
+
+<!-- Search Section -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card dashboard-card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-search"></i> Find Books</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <input type="text" class="form-control" id="searchInput" placeholder="Search by title, author, or book ID...">
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-primary w-100" onclick="searchBooks()">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-secondary w-100" onclick="showAllBooks()">
+                            <i class="fas fa-list"></i> Show All
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Available Books -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card dashboard-card">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-book-open"></i> Available Books</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Book ID</th>
+                                <th>Title</th>
+                                <th>Author</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="availableBooksTable">
+                            {% for book in books %}
+                            <tr>
+                                <td>{{ book[0] }}</td>
+                                <td>{{ book[1] }}</td>
+                                <td>{{ book[2] }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-success" onclick="borrowBook('{{ book[0] }}')">
+                                        <i class="fas fa-hand-holding"></i> Borrow
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Borrowing History -->
+<div class="row">
+    <div class="col-12">
+        <div class="card dashboard-card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-history"></i> My Borrowing History</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Book ID</th>
+                                <th>Title</th>
+                                <th>Author</th>
+                                <th>Issue Date</th>
+                                <th>Due Date</th>
+                                <th>Return Date</th>
+                                <th>Fine</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in history %}
+                            <tr>
+                                <td>{{ transaction[1] }}</td>
+                                <td>{{ transaction[11] }}</td>
+                                <td>{{ transaction[12] }}</td>
+                                <td>{{ transaction[6] }}</td>
+                                <td>{{ transaction[7] }}</td>
+                                <td>{{ transaction[8] or '-' }}</td>
+                                <td>
+                                    {% if transaction[9] and transaction[9] | int > 0 %}
+                                        <span class="badge bg-danger">{{ transaction[9] }} PKR</span>
+                                    {% else %}
+                                        <span class="badge bg-success">0 PKR</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if transaction[10] == 'issued' %}
+                                        <span class="badge bg-warning">Issued</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Returned</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card stats-card text-center">
+            <div class="card-body">
+                <h3>{{ history|selectattr('10', 'equalto', 'issued')|list|length }}</h3>
+                <p>Currently Borrowed</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stats-card text-center">
+            <div class="card-body">
+                <h3>{{ history|length }}</h3>
+                <p>Total Books Read</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stats-card text-center">
+            <div class="card-body">
+                <h3>{{ total_fine }} PKR</h3>
+                <p>Total Fines</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function borrowBook(bookId) {
+    if (confirm('Do you want to borrow this book?')) {
+        const formData = new FormData();
+        formData.append('book_id', bookId);
+        
+        fetch('/borrow_book', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            showMessage(data.message, data.success ? 'success' : 'danger');
+            if (data.success) {
+                setTimeout(() => {
+                    location.reload();
+                }, 1500);
+            }
+        });
+    }
+}
+
+function searchBooks() {
+    const keyword = document.getElementById('searchInput').value;
+    
+    fetch(`/search_books?keyword=${encodeURIComponent(keyword)}`)
+    .then(response => response.json())
+    .then(books => {
+        updateAvailableBooksTable(books.filter(book => book.available === 1));
+    });
+}
+
+function showAllBooks() {
+    location.reload();
+}
+
+function updateAvailableBooksTable(books) {
+    const tbody = document.getElementById('availableBooksTable');
+    tbody.innerHTML = '';
+    
+    books.forEach(book => {
+        const row = `
+            <tr>
+                <td>${book.book_id}</td>
+                <td>${book.title}</td>
+                <td>${book.author}</td>
+                <td>
+                    <button class="btn btn-sm btn-success" onclick="borrowBook('${book.book_id}')">
+                        <i class="fas fa-hand-holding"></i> Borrow
+                    </button>
+                </td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+function showMessage(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.querySelector('main').insertBefore(alertDiv, document.querySelector('main').firstChild);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}
